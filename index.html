@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="CAMBO TV - Watch Cambodian and international television live online.">
+
+  <title>CAMBO TV | Live Television</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+
+<body>
+
+<div class="app-container">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="brand">
+      <div class="brand-icon">C</div>
+      <div class="brand-text">
+        <h2>CAMBO<span>TV</span></h2>
+        <small>LIVE TELEVISION</small>
+      </div>
+      <button class="close-sidebar" id="closeSidebar">×</button>
+    </div>
+
+    <div class="sidebar-section">
+      <p class="section-label">MENU</p>
+
+      <button class="nav-item active" data-page="home">
+        <span>⌂</span> Home
+      </button>
+
+      <button class="nav-item" data-page="live">
+        <span>◉</span> Live TV
+      </button>
+
+      <button class="nav-item" data-page="countries">
+        <span>◎</span> Countries
+      </button>
+
+      <button class="nav-item" data-page="favorites">
+        <span>♡</span> My Favorites
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <p class="section-label">COUNTRIES</p>
+
+      <button class="country-nav active" data-country="all">
+        <span>🌍</span> All Countries
+      </button>
+
+      <button class="country-nav" data-country="Cambodia">
+        <span>🇰🇭</span> Cambodia
+      </button>
+
+      <button class="country-nav" data-country="Thailand">
+        <span>🇹🇭</span> Thailand
+      </button>
+
+      <button class="country-nav" data-country="Vietnam">
+        <span>🇻🇳</span> Vietnam
+      </button>
+
+      <button class="country-nav" data-country="Laos">
+        <span>🇱🇦</span> Laos
+      </button>
+
+      <button class="country-nav" data-country="USA">
+        <span>🇺🇸</span> United States
+      </button>
+
+      <button class="country-nav" data-country="Japan">
+        <span>🇯🇵</span> Japan
+      </button>
+
+      <button class="country-nav" data-country="Korea">
+        <span>🇰🇷</span> South Korea
+      </button>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="free-card">
+        <div class="free-icon">✦</div>
+        <h3>CAMBO TV</h3>
+        <p>Free Entertainment<br>For Everyone.</p>
+        <span>100% FREE</span>
+      </div>
+      <p class="copyright">© 2026 CAMBO TV</p>
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+
+      <div class="topbar-left">
+        <button class="menu-button" id="menuButton">☰</button>
+        <div>
+          <p class="breadcrumb">CAMBO TV / <span id="pageName">Home</span></p>
+          <h2 id="pageTitle">Discover Television</h2>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+
+        <div class="search-box">
+          <span>⌕</span>
+          <input type="search" id="searchInput"
+                 placeholder="Search channels...">
+          <kbd>⌘ K</kbd>
+        </div>
+
+        <button class="language-button" id="languageButton">
+          EN <span>⌄</span>
+        </button>
+
+      </div>
+
+    </header>
+
+    <!-- CONTENT -->
+    <section class="content">
+
+      <!-- HERO -->
+      <section class="hero-banner">
+
+        <div class="hero-content">
+          <div class="live-label">
+            <span class="live-dot"></span>
+            YOUR WORLD. YOUR TV.
+          </div>
+
+          <h1>Watch The World<br><span>Live With CAMBO TV.</span></h1>
+
+          <p>
+            Enjoy television from Cambodia and around
+            the world, anytime and anywhere.
+          </p>
+
+          <button class="primary-button" id="exploreButton">
+            <span>▶</span> Explore Channels
+          </button>
+        </div>
+
+        <div class="hero-decoration">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="tv-illustration">
+            <span>▶</span>
+            <small>CAMBO TV</small>
+          </div>
+        </div>
+
+        <div class="hero-bottom-text">STREAM WITHOUT LIMITS</div>
+
+      </section>
+
+      <!-- STATS -->
+      <section class="stats-grid">
+
+        <div class="stat-card">
+          <div class="stat-icon">📺</div>
+          <div>
+            <p>Total Channels</p>
+            <h3 id="totalChannels">0</h3>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🌍</div>
+          <div>
+            <p>Countries</p>
+            <h3 id="totalCountries">0</h3>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">♡</div>
+          <div>
+            <p>Favorites</p>
+            <h3 id="totalFavorites">0</h3>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🟢</div>
+          <div>
+            <p>Platform</p>
+            <h3 class="free-status">FREE</h3>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- PLAYER -->
+      <section class="player-section" id="playerSection">
+
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">NOW STREAMING</span>
+            <h2>Live Television</h2>
+          </div>
+
+          <span class="player-status">
+            <span class="live-dot"></span> LIVE PLAYER
+          </span>
+        </div>
+
+        <div class="player-layout">
+
+          <div class="video-wrapper">
+
+            <video id="videoPlayer"
+                   controls
+                   playsinline
+                   preload="none">
+            </video>
+
+            <div class="player-placeholder" id="playerPlaceholder">
+              <div class="play-circle">▶</div>
+              <h3>Welcome to CAMBO TV</h3>
+              <p>Select a channel to start watching.</p>
+            </div>
+
+            <div class="player-error hidden" id="playerError">
+              <span>⚠</span>
+              <h3>Unable to play this channel</h3>
+              <p id="playerErrorText">
+                Please try another channel.
+              </p>
+              <button id="retryButton">Try Again</button>
+            </div>
+
+          </div>
+
+          <div class="now-playing">
+            <div class="channel-logo" id="currentLogo">TV</div>
+
+            <div class="channel-info">
+              <span class="live-label small-live">
+                <span class="live-dot"></span> LIVE
+              </span>
+              <h3 id="currentChannel">No Channel Selected</h3>
+              <p id="currentCountry">Choose a channel</p>
+            </div>
+
+            <button class="favorite-button"
+                    id="playerFavorite"
+                    aria-label="Add to favorites">♡</button>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- CHANNELS -->
+      <section class="channels-section" id="channelsSection">
+
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">EXPLORE CONTENT</span>
+            <h2 id="channelHeading">Popular Channels</h2>
+          </div>
+
+          <button class="view-all" id="viewAllButton">
+            View All →
+          </button>
+        </div>
+
+        <div class="filter-tabs" id="filterTabs">
+          <button class="filter-tab active" data-filter="all">All</button>
+          <button class="filter-tab" data-filter="Cambodia">🇰🇭 Cambodia</button>
+          <button class="filter-tab" data-filter="Thailand">🇹🇭 Thailand</button>
+          <button class="filter-tab" data-filter="Vietnam">🇻🇳 Vietnam</button>
+          <button class="filter-tab" data-filter="USA">🇺🇸 USA</button>
+          <button class="filter-tab" data-filter="Japan">🇯🇵 Japan</button>
+        </div>
+
+        <div class="channel-grid" id="channelGrid">
+
+          <div class="empty-state">
+            <span>📺</span>
+            <h3>Loading Channels...</h3>
+            <p>Please wait.</p>
+          </div>
+
+        </div>
+
+        <div class="empty-state hidden" id="emptyState">
+          <span>🔍</span>
+          <h3>No Channels Found</h3>
+          <p>Try searching for another channel.</p>
+        </div>
+
+      </section>
+
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="footer-brand">
+        <strong>CAMBO<span>TV</span></strong>
+        <p>Your World. Your Television.</p>
+      </div>
+
+      <p>© 2026 CAMBO TV. All Rights Reserved.</p>
+
+      <p>Made with ♥ for everyone.</p>
+    </footer>
+
+  </main>
+
+</div>
+
+<script src="app.js"></script>
+
+</body>
+</html>
