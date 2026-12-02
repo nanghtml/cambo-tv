@@ -1,0 +1,29 @@
+
+# =====================================================
+# CAMBO TV - CLOUDFLARE WORKER CONFIG
+# Version: 2.0.0
+# =====================================================
+
+name = "cambo-tv-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-02"
+
+workers_dev = true
+
+# =====================================================
+# KV DATABASE
+# Replace the id below with your actual KV Namespace ID
+# =====================================================
+
+[[kv_namespaces]]
+binding = "CAMBO_TV_DB"
+id = "PASTE_YOUR_KV_NAMESPACE_ID_HERE"
+
+# =====================================================
+# ENVIRONMENT VARIABLES
+# Replace the URL with your actual CAMBO TV website URL
+# Example: https://cambo-tv.pages.dev
+# =====================================================
+
+[vars]
+ALLOWED_ORIGIN = "https://YOUR-CAMBO-TV-DOMAIN.pages.dev"
