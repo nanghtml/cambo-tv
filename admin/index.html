@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101116">
+  <meta name="robots" content="noindex,nofollow">
+  <title>CAMBO TV — Admin Dashboard</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div class="brand-mark">C</div>
+      <p class="eyebrow">CAMBO TV CONTROL CENTER</p>
+      <h1>Admin Login</h1>
+      <p class="muted">Sign in to manage your television channels.</p>
+
+      <form id="loginForm">
+        <label for="password">Administrator Password</label>
+        <input
+          id="password"
+          type="password"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+          required
+        >
+        <button class="primary-btn full-btn" type="submit" id="loginButton">
+          Sign In
+        </button>
+        <p class="form-error" id="loginError"></p>
+      </form>
+      <a class="back-link" href="../index.html">← Back to CAMBO TV</a>
+    </div>
+  </div>
+
+  <div class="dashboard hidden" id="dashboard">
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark small">C</div>
+        <div>
+          <strong>CAMBO TV</strong>
+          <span>ADMIN PANEL</span>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <button class="nav-item active" data-view="overview">
+          <span>▦</span> Overview
+        </button>
+        <button class="nav-item" data-view="channels">
+          <span>▣</span> Channels
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <a href="../index.html">↗ View Website</a>
+        <button id="logoutButton" class="logout-btn">↪ Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <button class="mobile-menu" id="mobileMenu">☰</button>
+          <p class="eyebrow">CAMBO TV / ADMIN</p>
+          <h1 id="pageHeading">Overview</h1>
+        </div>
+        <div class="admin-profile">
+          <div class="avatar">A</div>
+          <div>
+            <strong>Administrator</strong>
+            <span>Secure session</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="view active" id="overviewView">
+        <div class="welcome-card">
+          <div>
+            <p class="eyebrow">CONTROL CENTER</p>
+            <h2>Welcome to CAMBO TV</h2>
+            <p>Manage your authorized television channels from one place.</p>
+          </div>
+          <div class="welcome-icon">📺</div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <span>Total Channels</span>
+            <strong id="totalChannels">0</strong>
+            <small>All registered channels</small>
+          </article>
+          <article class="stat-card">
+            <span>Active Channels</span>
+            <strong id="activeChannels">0</strong>
+            <small>Visible on public website</small>
+          </article>
+          <article class="stat-card">
+            <span>Countries</span>
+            <strong id="totalCountries">0</strong>
+            <small>Unique channel countries</small>
+          </article>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CONTENT MANAGEMENT</p>
+            <h2>Recent Channels</h2>
+          </div>
+          <button class="primary-btn" data-open-channels>
+            Manage Channels
+          </button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>Country</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="recentChannels">
+              <tr><td colspan="3" class="empty-cell">Loading channels...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="view" id="channelsView">
+        <div class="section-heading channel-toolbar">
+          <div>
+            <p class="eyebrow">CONTENT LIBRARY</p>
+            <h2>Channel Management</h2>
+            <p class="muted">Add, edit and manage authorized live streams.</p>
+          </div>
+          <button class="primary-btn" id="addChannelButton">
+            + Add Channel
+          </button>
+        </div>
+
+        <div class="filter-bar">
+          <input id="channelSearch" type="search" placeholder="Search channels...">
+          <select id="countryFilter">
+            <option value="">All countries</option>
+          </select>
+          <select id="statusFilter">
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="disabled">Disabled</option>
+          </select>
+          <button class="secondary-btn" id="refreshButton">↻ Refresh</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>Country</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Featured</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="channelTable">
+              <tr><td colspan="6" class="empty-cell">Loading channels...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-count" id="tableCount">0 channels</p>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal hidden" id="channelModal">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">CHANNEL SETTINGS</p>
+          <h2 id="modalTitle">Add Channel</h2>
+        </div>
+        <button class="icon-btn" id="closeModal" aria-label="Close">✕</button>
+      </div>
+
+      <form id="channelForm">
+        <input type="hidden" id="channelId">
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="channelName">Channel Name *</label>
+            <input id="channelName" maxlength="100" required placeholder="Example: TVK">
+          </div>
+
+          <div class="field">
+            <label for="shortName">Short Name</label>
+            <input id="shortName" maxlength="12" placeholder="TVK">
+          </div>
+
+          <div class="field">
+            <label for="channelCountry">Country *</label>
+            <select id="channelCountry" required>
+              <option value="">Select country</option>
+              <option>Cambodia</option>
+              <option>Thailand</option>
+              <option>Vietnam</option>
+              <option>Laos</option>
+              <option>USA</option>
+              <option>Japan</option>
+              <option>Korea</option>
+              <option>China</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="channelCategory">Category *</label>
+            <select id="channelCategory" required>
+              <option value="">Select category</option>
+              <option>News</option>
+              <option>Entertainment</option>
+              <option>Sports</option>
+              <option>Movies</option>
+              <option>Music</option>
+              <option>Kids</option>
+              <option>Education</option>
+              <option>General</option>
+            </select>
+          </div>
+
+          <div class="field full">
+            <label for="streamUrl">Live Stream URL (HTTPS) *</label>
+            <input id="streamUrl" type="url" required placeholder="https://example.com/live/stream.m3u8">
+            <small>Use only official or explicitly authorized public streams.</small>
+          </div>
+
+          <div class="field full">
+            <label for="logoUrl">Channel Logo URL</label>
+            <input id="logoUrl" type="url" placeholder="https://example.com/logo.png">
+          </div>
+
+          <div class="field">
+            <label for="sourceName">Source / Broadcaster Name *</label>
+            <input id="sourceName" maxlength="120" required placeholder="Official broadcaster">
+          </div>
+
+          <div class="field">
+            <label for="sourceUrl">Source Website URL *</label>
+            <input id="sourceUrl" type="url" required placeholder="https://broadcaster.example">
+          </div>
+        </div>
+
+        <div class="toggle-list">
+          <label class="check-row">
+            <input type="checkbox" id="channelEnabled" checked>
+            <span>
+              <strong>Enable Channel</strong>
+              <small>Show this channel on the public website.</small>
+            </span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="channelFeatured">
+            <span>
+              <strong>Featured Channel</strong>
+              <small>Mark this channel as featured.</small>
+            </span>
+          </label>
+          <label class="check-row rights-row">
+            <input type="checkbox" id="rightsConfirmed" required>
+            <span>
+              <strong>Broadcast Permission Confirmed *</strong>
+              <small>I confirm that this stream is official or I have permission to publish it.</small>
+            </span>
+          </label>
+        </div>
+
+        <p class="form-error" id="channelError"></p>
+
+        <div class="modal-actions">
+          <button type="button" class="secondary-btn" id="cancelModal">Cancel</button>
+          <button type="submit" class="primary-btn" id="saveChannelButton">
+            Save Channel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>
