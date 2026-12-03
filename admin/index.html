@@ -11,6 +11,7 @@
 </head>
 <body>
 
+  <!-- LOGIN -->
   <div class="login-screen" id="loginScreen">
     <div class="login-card">
       <div class="brand-mark">C</div>
@@ -32,13 +33,16 @@
         </button>
         <p class="form-error" id="loginError"></p>
       </form>
+
       <a class="back-link" href="../index.html">← Back to CAMBO TV</a>
     </div>
   </div>
 
+  <!-- DASHBOARD -->
   <div class="dashboard hidden" id="dashboard">
 
     <aside class="sidebar" id="sidebar">
+
       <div class="sidebar-brand">
         <div class="brand-mark small">C</div>
         <div>
@@ -48,27 +52,69 @@
       </div>
 
       <nav class="side-nav">
+
         <button class="nav-item active" data-view="overview">
-          <span>▦</span> Overview
+          <span aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none"
+              stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="8" height="8" rx="1"/>
+              <rect x="13" y="3" width="8" height="5" rx="1"/>
+              <rect x="13" y="10" width="8" height="11" rx="1"/>
+              <rect x="3" y="13" width="8" height="8" rx="1"/>
+            </svg>
+          </span>
+          Overview
         </button>
+
         <button class="nav-item" data-view="channels">
-          <span>▣</span> Channels
+          <span aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none"
+              stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <path d="m8 2 4 3 4-3"/>
+              <path d="M8 10h8M8 14h5"/>
+            </svg>
+          </span>
+          Channels
         </button>
+
+        <button class="nav-item" data-view="discovery">
+          <span aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none"
+              stroke="currentColor" stroke-width="1.8">
+              <circle cx="10.8" cy="10.8" r="6.8"/>
+              <path d="m16 16 5 5"/>
+              <path d="M10.8 7.5v6.6M7.5 10.8h6.6"/>
+            </svg>
+          </span>
+          Auto Discovery
+        </button>
+
       </nav>
 
       <div class="sidebar-bottom">
         <a href="../index.html">↗ View Website</a>
         <button id="logoutButton" class="logout-btn">↪ Sign Out</button>
       </div>
+
     </aside>
 
     <main class="main-content">
+
+      <!-- TOPBAR -->
       <header class="topbar">
         <div>
-          <button class="mobile-menu" id="mobileMenu">☰</button>
+          <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
+              stroke="currentColor" stroke-width="2">
+              <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+
           <p class="eyebrow">CAMBO TV / ADMIN</p>
           <h1 id="pageHeading">Overview</h1>
         </div>
+
         <div class="admin-profile">
           <div class="avatar">A</div>
           <div>
@@ -78,32 +124,48 @@
         </div>
       </header>
 
+      <!-- OVERVIEW -->
       <section class="view active" id="overviewView">
+
         <div class="welcome-card">
           <div>
             <p class="eyebrow">CONTROL CENTER</p>
             <h2>Welcome to CAMBO TV</h2>
-            <p>Manage your authorized television channels from one place.</p>
+            <p>
+              Manage your authorized television channels from one place.
+            </p>
           </div>
-          <div class="welcome-icon">📺</div>
+
+          <div class="welcome-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="58" height="58" fill="none"
+              stroke="currentColor" stroke-width="1.3">
+              <rect x="2" y="5" width="20" height="14" rx="2"/>
+              <path d="m8 2 4 3 4-3"/>
+              <path d="m10 10 5 2-5 2z"/>
+            </svg>
+          </div>
         </div>
 
         <div class="stats-grid">
+
           <article class="stat-card">
             <span>Total Channels</span>
             <strong id="totalChannels">0</strong>
             <small>All registered channels</small>
           </article>
+
           <article class="stat-card">
             <span>Active Channels</span>
             <strong id="activeChannels">0</strong>
             <small>Visible on public website</small>
           </article>
+
           <article class="stat-card">
             <span>Countries</span>
             <strong id="totalCountries">0</strong>
             <small>Unique channel countries</small>
           </article>
+
         </div>
 
         <div class="section-heading">
@@ -111,6 +173,7 @@
             <p class="eyebrow">CONTENT MANAGEMENT</p>
             <h2>Recent Channels</h2>
           </div>
+
           <button class="primary-btn" data-open-channels>
             Manage Channels
           </button>
@@ -125,36 +188,58 @@
                 <th>Status</th>
               </tr>
             </thead>
+
             <tbody id="recentChannels">
-              <tr><td colspan="3" class="empty-cell">Loading channels...</td></tr>
+              <tr>
+                <td colspan="3" class="empty-cell">
+                  Loading channels...
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
+
       </section>
 
+      <!-- CHANNEL MANAGEMENT -->
       <section class="view" id="channelsView">
+
         <div class="section-heading channel-toolbar">
           <div>
             <p class="eyebrow">CONTENT LIBRARY</p>
             <h2>Channel Management</h2>
-            <p class="muted">Add, edit and manage authorized live streams.</p>
+            <p class="muted">
+              Add, edit and manage authorized live streams.
+            </p>
           </div>
+
           <button class="primary-btn" id="addChannelButton">
             + Add Channel
           </button>
         </div>
 
         <div class="filter-bar">
-          <input id="channelSearch" type="search" placeholder="Search channels...">
+
+          <input
+            id="channelSearch"
+            type="search"
+            placeholder="Search channels..."
+          >
+
           <select id="countryFilter">
             <option value="">All countries</option>
           </select>
+
           <select id="statusFilter">
             <option value="">All statuses</option>
             <option value="active">Active</option>
             <option value="disabled">Disabled</option>
           </select>
-          <button class="secondary-btn" id="refreshButton">↻ Refresh</button>
+
+          <button class="secondary-btn" id="refreshButton">
+            Refresh
+          </button>
+
         </div>
 
         <div class="table-wrap">
@@ -169,39 +254,253 @@
                 <th>Actions</th>
               </tr>
             </thead>
+
             <tbody id="channelTable">
-              <tr><td colspan="6" class="empty-cell">Loading channels...</td></tr>
+              <tr>
+                <td colspan="6" class="empty-cell">
+                  Loading channels...
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
+
         <p class="table-count" id="tableCount">0 channels</p>
+
       </section>
+
+      <!-- AUTO DISCOVERY -->
+      <section class="view" id="discoveryView">
+
+        <div class="discovery-intro">
+          <div>
+            <p class="eyebrow">AUTOMATED CHANNEL SYSTEM</p>
+            <h2>Auto Channel Discovery</h2>
+            <p>
+              Discover channel information and stream candidates
+              from the public IPTV-org directory.
+            </p>
+          </div>
+
+          <div class="discovery-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="42" height="42" fill="none"
+              stroke="currentColor" stroke-width="1.5">
+              <circle cx="10.8" cy="10.8" r="6.8"/>
+              <path d="m16 16 5 5"/>
+              <path d="M10.8 7.5v6.6M7.5 10.8h6.6"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- DISCOVERY CONTROLS -->
+        <div class="discovery-panel">
+
+          <div class="discovery-panel-heading">
+            <div>
+              <p class="eyebrow">DISCOVERY SETTINGS</p>
+              <h3>Find Television Channels</h3>
+            </div>
+          </div>
+
+          <div class="discovery-controls">
+
+            <div class="field">
+              <label for="discoveryCountry">Select Country</label>
+
+              <select id="discoveryCountry">
+                <option value="KH">Cambodia</option>
+                <option value="TH">Thailand</option>
+                <option value="VN">Vietnam</option>
+                <option value="LA">Laos</option>
+                <option value="SG">Singapore</option>
+                <option value="MY">Malaysia</option>
+                <option value="ID">Indonesia</option>
+                <option value="PH">Philippines</option>
+                <option value="US">United States</option>
+                <option value="GB">United Kingdom</option>
+                <option value="FR">France</option>
+                <option value="DE">Germany</option>
+                <option value="JP">Japan</option>
+                <option value="KR">South Korea</option>
+                <option value="CN">China</option>
+                <option value="IN">India</option>
+                <option value="AU">Australia</option>
+                <option value="CA">Canada</option>
+                <option value="NZ">New Zealand</option>
+                <option value="ES">Spain</option>
+                <option value="IT">Italy</option>
+                <option value="NL">Netherlands</option>
+                <option value="BR">Brazil</option>
+                <option value="TR">Turkey</option>
+                <option value="ALL">All Countries</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              class="primary-btn"
+              id="discoverButton"
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17"
+                fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="10.8" cy="10.8" r="6.8"/>
+                <path d="m16 16 5 5"/>
+              </svg>
+              Discover Channels
+            </button>
+
+            <button
+              type="button"
+              class="secondary-btn"
+              id="reloadCandidatesButton"
+            >
+              Refresh Candidates
+            </button>
+
+          </div>
+
+          <p class="discovery-help">
+            Discovery searches public channel metadata and stream
+            listings. Results must be reviewed before importing.
+          </p>
+
+        </div>
+
+        <!-- DISCOVERY SUMMARY -->
+        <div class="discovery-summary" id="discoverySummary">
+
+          <div class="discovery-stat">
+            <span>Metadata Channels</span>
+            <strong id="metadataChannelCount">—</strong>
+          </div>
+
+          <div class="discovery-stat">
+            <span>Stream Candidates</span>
+            <strong id="candidateChannelCount">0</strong>
+          </div>
+
+          <div class="discovery-stat">
+            <span>Pending Review</span>
+            <strong id="pendingChannelCount">0</strong>
+          </div>
+
+        </div>
+
+        <!-- DISCOVERY RESULTS -->
+        <div class="section-heading discovery-results-heading">
+          <div>
+            <p class="eyebrow">DISCOVERED CONTENT</p>
+            <h2>Available Candidates</h2>
+            <p class="muted">
+              Review the channel and its source before importing.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap discovery-table-wrap">
+          <table class="discovery-table">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>Country</th>
+                <th>Category</th>
+                <th>Quality</th>
+                <th>Stream</th>
+                <th>Source</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody id="candidateTable">
+              <tr>
+                <td colspan="7" class="empty-cell">
+                  No discovery results loaded yet.
+                  Select a country and press Discover Channels.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="table-count" id="candidateCount">
+          0 candidates
+        </p>
+
+        <!-- IMPORTANT NOTICE -->
+        <div class="discovery-warning">
+          <div class="warning-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"
+              fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3 2.8 20h18.4L12 3z"/>
+              <path d="M12 9v5M12 17h.01"/>
+            </svg>
+          </div>
+
+          <div>
+            <strong>Broadcast Permission Required</strong>
+            <p>
+              A channel appearing in a public directory does not
+              automatically mean it is authorized for rebroadcast.
+              Only import a stream when you have verified the
+              broadcasting rights or have permission from its owner.
+            </p>
+            <p>
+              Imported channels will remain disabled until you
+              manually review and enable them.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
     </main>
   </div>
 
+  <!-- ADD / EDIT CHANNEL MODAL -->
   <div class="modal hidden" id="channelModal">
+
     <div class="modal-backdrop" data-close-modal></div>
+
     <div class="modal-card">
+
       <div class="modal-header">
         <div>
           <p class="eyebrow">CHANNEL SETTINGS</p>
           <h2 id="modalTitle">Add Channel</h2>
         </div>
-        <button class="icon-btn" id="closeModal" aria-label="Close">✕</button>
+
+        <button
+          class="icon-btn"
+          id="closeModal"
+          aria-label="Close"
+        >
+          ✕
+        </button>
       </div>
 
       <form id="channelForm">
+
         <input type="hidden" id="channelId">
 
         <div class="form-grid">
+
           <div class="field">
             <label for="channelName">Channel Name *</label>
-            <input id="channelName" maxlength="100" required placeholder="Example: TVK">
+            <input
+              id="channelName"
+              maxlength="100"
+              required
+              placeholder="Example: TVK"
+            >
           </div>
 
           <div class="field">
             <label for="shortName">Short Name</label>
-            <input id="shortName" maxlength="12" placeholder="TVK">
+            <input
+              id="shortName"
+              maxlength="12"
+              placeholder="TVK"
+            >
           </div>
 
           <div class="field">
@@ -212,10 +511,16 @@
               <option>Thailand</option>
               <option>Vietnam</option>
               <option>Laos</option>
+              <option>Singapore</option>
+              <option>Malaysia</option>
+              <option>Indonesia</option>
+              <option>Philippines</option>
               <option>USA</option>
+              <option>United Kingdom</option>
               <option>Japan</option>
-              <option>Korea</option>
+              <option>South Korea</option>
               <option>China</option>
+              <option>Australia</option>
               <option>Other</option>
             </select>
           </div>
@@ -237,27 +542,50 @@
 
           <div class="field full">
             <label for="streamUrl">Live Stream URL (HTTPS) *</label>
-            <input id="streamUrl" type="url" required placeholder="https://example.com/live/stream.m3u8">
-            <small>Use only official or explicitly authorized public streams.</small>
+            <input
+              id="streamUrl"
+              type="url"
+              required
+              placeholder="https://example.com/live/stream.m3u8"
+            >
+            <small>
+              Use only official or explicitly authorized public streams.
+            </small>
           </div>
 
           <div class="field full">
             <label for="logoUrl">Channel Logo URL</label>
-            <input id="logoUrl" type="url" placeholder="https://example.com/logo.png">
+            <input
+              id="logoUrl"
+              type="url"
+              placeholder="https://example.com/logo.png"
+            >
           </div>
 
           <div class="field">
             <label for="sourceName">Source / Broadcaster Name *</label>
-            <input id="sourceName" maxlength="120" required placeholder="Official broadcaster">
+            <input
+              id="sourceName"
+              maxlength="120"
+              required
+              placeholder="Official broadcaster"
+            >
           </div>
 
           <div class="field">
             <label for="sourceUrl">Source Website URL *</label>
-            <input id="sourceUrl" type="url" required placeholder="https://broadcaster.example">
+            <input
+              id="sourceUrl"
+              type="url"
+              required
+              placeholder="https://broadcaster.example"
+            >
           </div>
+
         </div>
 
         <div class="toggle-list">
+
           <label class="check-row">
             <input type="checkbox" id="channelEnabled" checked>
             <span>
@@ -265,6 +593,7 @@
               <small>Show this channel on the public website.</small>
             </span>
           </label>
+
           <label class="check-row">
             <input type="checkbox" id="channelFeatured">
             <span>
@@ -272,29 +601,44 @@
               <small>Mark this channel as featured.</small>
             </span>
           </label>
+
           <label class="check-row rights-row">
             <input type="checkbox" id="rightsConfirmed" required>
             <span>
               <strong>Broadcast Permission Confirmed *</strong>
-              <small>I confirm that this stream is official or I have permission to publish it.</small>
+              <small>
+                I confirm that this stream is official or I have
+                permission to publish it.
+              </small>
             </span>
           </label>
+
         </div>
 
         <p class="form-error" id="channelError"></p>
 
         <div class="modal-actions">
-          <button type="button" class="secondary-btn" id="cancelModal">Cancel</button>
-          <button type="submit" class="primary-btn" id="saveChannelButton">
+          <button type="button" class="secondary-btn" id="cancelModal">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="primary-btn"
+            id="saveChannelButton"
+          >
             Save Channel
           </button>
         </div>
+
       </form>
     </div>
   </div>
 
+  <!-- TOAST -->
   <div class="toast" id="toast" role="status"></div>
 
   <script src="admin.js"></script>
+
 </body>
 </html>
