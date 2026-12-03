@@ -4,8 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090d18">
+  <meta name="theme-color" content="#080c15">
   <meta name="description" content="CAMBO TV - Watch Cambodian and international television live online.">
+  <meta name="color-scheme" content="dark">
 
   <title>CAMBO TV | Live Television</title>
 
@@ -19,8 +20,10 @@
 
 <body>
 
-<!-- SVG ICON LIBRARY -->
+<!-- SVG ICON AND FLAG LIBRARY -->
 <svg xmlns="http://www.w3.org/2000/svg" class="svg-library" aria-hidden="true">
+
+  <!-- UI ICONS -->
 
   <symbol id="i-home" viewBox="0 0 24 24">
     <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>
@@ -97,13 +100,13 @@
     <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.8Z"/>
   </symbol>
 
-  <!-- ALL COUNTRIES ICON -->
+  <!-- ALL COUNTRIES -->
   <symbol id="flag-all" viewBox="0 0 30 20">
     <circle cx="15" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
     <path d="M7 10h16M15 2a13 13 0 0 1 0 16M15 2a13 13 0 0 0 0 16" fill="none" stroke="currentColor" stroke-width="1.2"/>
   </symbol>
 
-  <!-- CAMBODIA FLAG -->
+  <!-- CAMBODIA -->
   <symbol id="flag-kh" viewBox="0 0 30 20">
     <rect width="30" height="20" fill="#032EA1"/>
     <rect y="5" width="30" height="10" fill="#E00025"/>
@@ -114,27 +117,27 @@
     </g>
   </symbol>
 
-  <!-- THAILAND FLAG -->
+  <!-- THAILAND -->
   <symbol id="flag-th" viewBox="0 0 30 20">
     <rect width="30" height="20" fill="#A51931"/>
     <rect y="3.3" width="30" height="13.4" fill="#fff"/>
     <rect y="6.7" width="30" height="6.6" fill="#2D2A4A"/>
   </symbol>
 
-  <!-- VIETNAM FLAG -->
+  <!-- VIETNAM -->
   <symbol id="flag-vn" viewBox="0 0 30 20">
     <rect width="30" height="20" fill="#DA251D"/>
     <path d="m15 3.5 1.6 4.7h5l-4 2.9 1.5 4.7-4.1-2.9-4.1 2.9 1.5-4.7-4-2.9h5z" fill="#FFDF00"/>
   </symbol>
 
-  <!-- LAOS FLAG -->
+  <!-- LAOS -->
   <symbol id="flag-la" viewBox="0 0 30 20">
     <rect width="30" height="20" fill="#CE1126"/>
     <rect y="5" width="30" height="10" fill="#002868"/>
     <circle cx="15" cy="10" r="3.5" fill="#fff"/>
   </symbol>
 
-  <!-- UNITED STATES FLAG -->
+  <!-- UNITED STATES -->
   <symbol id="flag-us" viewBox="0 0 30 20">
     <rect width="30" height="20" fill="#fff"/>
     <path d="M0 0h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30V7.7H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0z" fill="#B22234"/>
@@ -157,20 +160,46 @@
     </g>
   </symbol>
 
-  <!-- JAPAN FLAG -->
+  <!-- JAPAN -->
   <symbol id="flag-jp" viewBox="0 0 30 20">
     <rect width="30" height="20" fill="#fff"/>
     <circle cx="15" cy="10" r="5.8" fill="#BC002D"/>
   </symbol>
 
-  <!-- SOUTH KOREA FLAG -->
+  <!-- SOUTH KOREA -->
   <symbol id="flag-kr" viewBox="0 0 30 20">
     <rect width="30" height="20" fill="#fff"/>
-    <path d="M15 4.5a5.5 5.5 0 0 1 0 11 2.75 2.75 0 0 0 0-5.5 2.75 2.75 0 0 1 0-5.5" fill="#CD2E3A"/>
-    <path d="M15 4.5a5.5 5.5 0 0 0 0 11 2.75 2.75 0 0 1 0-5.5 2.75 2.75 0 0 0 0-5.5" fill="#0047A0"/>
-    <g stroke="#111" stroke-width="1.1">
-      <path d="m4 4 4 2m-4 0 4-2m14 10 4 2m-4 0 4-2"/>
-      <path d="m4 14 4 2m-4 0 4-2m14-10 4 2m-4 0 4-2"/>
+
+    <!-- Taegeuk -->
+    <path d="M15 4.5
+      A5.5 5.5 0 0 1 15 15.5
+      A2.75 2.75 0 0 0 15 10
+      A2.75 2.75 0 0 1 15 4.5Z"
+      fill="#CD2E3A"/>
+
+    <path d="M15 4.5
+      A5.5 5.5 0 0 0 15 15.5
+      A2.75 2.75 0 0 1 15 10
+      A2.75 2.75 0 0 0 15 4.5Z"
+      fill="#0047A0"/>
+
+    <!-- Four trigrams -->
+    <g fill="#111">
+      <rect x="3.7" y="3.4" width="3.8" height=".8" transform="rotate(28 5.6 3.8)"/>
+      <rect x="3.7" y="5.1" width="3.8" height=".8" transform="rotate(28 5.6 5.5)"/>
+      <rect x="3.7" y="6.8" width="3.8" height=".8" transform="rotate(28 5.6 7.2)"/>
+
+      <rect x="22.5" y="3.4" width="3.8" height=".8" transform="rotate(-28 24.4 3.8)"/>
+      <rect x="22.5" y="5.1" width="3.8" height=".8" transform="rotate(-28 24.4 5.5)"/>
+      <rect x="22.5" y="6.8" width="3.8" height=".8" transform="rotate(-28 24.4 7.2)"/>
+
+      <rect x="3.7" y="12.5" width="3.8" height=".8" transform="rotate(-28 5.6 12.9)"/>
+      <rect x="3.7" y="14.2" width="3.8" height=".8" transform="rotate(-28 5.6 14.6)"/>
+      <rect x="3.7" y="15.9" width="3.8" height=".8" transform="rotate(-28 5.6 16.3)"/>
+
+      <rect x="22.5" y="12.5" width="3.8" height=".8" transform="rotate(28 24.4 12.9)"/>
+      <rect x="22.5" y="14.2" width="3.8" height=".8" transform="rotate(28 24.4 14.6)"/>
+      <rect x="22.5" y="15.9" width="3.8" height=".8" transform="rotate(28 24.4 16.3)"/>
     </g>
   </symbol>
 
@@ -194,7 +223,7 @@
         <small>LIVE TELEVISION</small>
       </div>
 
-      <button class="close-sidebar" id="closeSidebar" aria-label="Close menu">
+      <button class="close-sidebar" id="closeSidebar" type="button" aria-label="Close menu">
         <svg><use href="#i-close"/></svg>
       </button>
     </div>
@@ -202,22 +231,22 @@
     <div class="sidebar-section">
       <p class="section-label">MENU</p>
 
-      <button class="nav-item active" data-page="home">
+      <button class="nav-item active" data-page="home" type="button">
         <svg><use href="#i-home"/></svg>
         <span class="nav-label">Home</span>
       </button>
 
-      <button class="nav-item" data-page="live">
+      <button class="nav-item" data-page="live" type="button">
         <svg><use href="#i-tv"/></svg>
         <span class="nav-label">Live TV</span>
       </button>
 
-      <button class="nav-item" data-page="countries">
+      <button class="nav-item" data-page="countries" type="button">
         <svg><use href="#i-globe"/></svg>
         <span class="nav-label">Countries</span>
       </button>
 
-      <button class="nav-item" data-page="favorites">
+      <button class="nav-item" data-page="favorites" type="button">
         <svg><use href="#i-heart"/></svg>
         <span class="nav-label">My Favorites</span>
       </button>
@@ -233,37 +262,37 @@
       </button>
 
       <button class="country-nav" data-country="Cambodia" type="button">
-        <svg class="country-flag" aria-label="Cambodia flag"><use href="#flag-kh"/></svg>
+        <svg class="country-flag" role="img" aria-label="Cambodia flag"><use href="#flag-kh"/></svg>
         <span>Cambodia</span>
       </button>
 
       <button class="country-nav" data-country="Thailand" type="button">
-        <svg class="country-flag" aria-label="Thailand flag"><use href="#flag-th"/></svg>
+        <svg class="country-flag" role="img" aria-label="Thailand flag"><use href="#flag-th"/></svg>
         <span>Thailand</span>
       </button>
 
       <button class="country-nav" data-country="Vietnam" type="button">
-        <svg class="country-flag" aria-label="Vietnam flag"><use href="#flag-vn"/></svg>
+        <svg class="country-flag" role="img" aria-label="Vietnam flag"><use href="#flag-vn"/></svg>
         <span>Vietnam</span>
       </button>
 
       <button class="country-nav" data-country="Laos" type="button">
-        <svg class="country-flag" aria-label="Laos flag"><use href="#flag-la"/></svg>
+        <svg class="country-flag" role="img" aria-label="Laos flag"><use href="#flag-la"/></svg>
         <span>Laos</span>
       </button>
 
       <button class="country-nav" data-country="USA" type="button">
-        <svg class="country-flag" aria-label="United States flag"><use href="#flag-us"/></svg>
+        <svg class="country-flag" role="img" aria-label="United States flag"><use href="#flag-us"/></svg>
         <span>United States</span>
       </button>
 
       <button class="country-nav" data-country="Japan" type="button">
-        <svg class="country-flag" aria-label="Japan flag"><use href="#flag-jp"/></svg>
+        <svg class="country-flag" role="img" aria-label="Japan flag"><use href="#flag-jp"/></svg>
         <span>Japan</span>
       </button>
 
       <button class="country-nav" data-country="Korea" type="button">
-        <svg class="country-flag" aria-label="South Korea flag"><use href="#flag-kr"/></svg>
+        <svg class="country-flag" role="img" aria-label="South Korea flag"><use href="#flag-kr"/></svg>
         <span>South Korea</span>
       </button>
     </div>
@@ -291,7 +320,7 @@
     <header class="topbar">
 
       <div class="topbar-left">
-        <button class="menu-button" id="menuButton" aria-label="Open menu">
+        <button class="menu-button" id="menuButton" type="button" aria-label="Open menu">
           <svg><use href="#i-menu"/></svg>
         </button>
 
@@ -305,10 +334,10 @@
 
         <div class="search-box">
           <svg><use href="#i-search"/></svg>
-          <input type="search" id="searchInput" placeholder="Search channels..." autocomplete="off">
+          <input type="search" id="searchInput" placeholder="Search channels..." autocomplete="off" aria-label="Search channels">
         </div>
 
-        <button class="language-button" id="languageButton" type="button">
+        <button class="language-button" id="languageButton" type="button" aria-label="Change language">
           EN
           <svg><use href="#i-chevron-down"/></svg>
         </button>
