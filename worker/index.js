@@ -2,17 +2,18 @@
 /* =====================================================
    CAMBO TV
    CLOUDFLARE WORKER API
-   Version: 3.0.0
+   Version: 4.0.0
 
    Features:
    - Public Channel API
    - Secure Admin Login
    - Signed Admin Sessions
    - Add / Edit / Delete Channels
-   - Automatic Channel Discovery
-   - Country Filtering
-   - Pending Discovery Candidates
-   - Manual Rights Approval
+   - Smart Channel Discovery
+   - Duplicate Detection
+   - Multiple Stream Alternatives
+   - Candidate Review and Import
+   - HTTPS URL Format Validation
    - Cloudflare KV Database
 
    Environment:
@@ -24,7 +25,7 @@
    CAMBO_TV_DB
 ===================================================== */
 
-const VERSION = "3.0.0";
+const VERSION = "4.0.0";
 
 const CHANNELS_KEY = "cambo_tv_channels";
 const DISCOVERY_KEY = "cambo_tv_discovery_candidates";
@@ -32,46 +33,28 @@ const DISCOVERY_KEY = "cambo_tv_discovery_candidates";
 const SESSION_DURATION = 8 * 60 * 60;
 const DISCOVERY_LIMIT = 500;
 
-const CHANNELS_API =
-  "https://iptv-org.github.io/api/channels.json";
-
-const STREAMS_API =
-  "https://iptv-org.github.io/api/streams.json";
-
-const DISCOVERY_SOURCE =
-  "https://github.com/iptv-org/iptv";
+const CHANNELS_API = "https://iptv-org.github.io/api/channels.json";
+const STREAMS_API = "https://iptv-org.github.io/api/streams.json";
+const DISCOVERY_SOURCE = "https://github.com/iptv-org/iptv";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-const DEFAULT_CHANNELS = [];
-
 const COUNTRY_NAMES = {
-  KH: "Cambodia",
-  TH: "Thailand",
-  VN: "Vietnam",
-  LA: "Laos",
-  SG: "Singapore",
-  MY: "Malaysia",
-  ID: "Indonesia",
-  PH: "Philippines",
-  US: "United States",
-  GB: "United Kingdom",
-  FR: "France",
-  DE: "Germany",
-  JP: "Japan",
-  KR: "South Korea",
-  CN: "China",
-  IN: "India",
-  AU: "Australia",
-  CA: "Canada",
-  NZ: "New Zealand",
-  ES: "Spain",
-  IT: "Italy",
-  NL: "Netherlands",
-  BR: "Brazil",
-  TR: "Turkey"
+  KH: "Cambodia", TH: "Thailand", VN: "Vietnam",
+  LA: "Laos", SG: "Singapore", MY: "Malaysia",
+  ID: "Indonesia", PH: "Philippines", US: "United States",
+  GB: "United Kingdom", FR: "France", DE: "Germany",
+  JP: "Japan", KR: "South Korea", CN: "China",
+  IN: "India", AU: "Australia", CA: "Canada",
+  NZ: "New Zealand", ES: "Spain", IT: "Italy",
+  NL: "Netherlands", BR: "Brazil", TR: "Turkey"
 };
+
+const ALLOWED_COUNTRIES = [
+  ...Object.keys(COUNTRY_NAMES),
+  "ALL"
+];
 
 /* =====================================================
    RESPONSE HELPERS
@@ -93,22 +76,19 @@ function getCorsHeaders(request, env) {
   const allowed = env.ALLOWED_ORIGIN || "";
 
   const headers = {
-    "Access-Control-Allow-Methods":
-      "GET, POST, PUT, DELETE, OPTIONS",
-
-    "Access-Control-Allow-Headers":
-      "Content-Type, Authorization",
-
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
 
+  const allowedOrigins = allowed.split(",")
+    .map(value => value.trim())
+    .filter(Boolean);
+
   if (allowed === "*") {
     headers["Access-Control-Allow-Origin"] = "*";
-  } else if (
-    origin &&
-    allowed.split(",").map(x => x.trim()).includes(origin)
-  ) {
+  } else if (origin && allowedOrigins.includes(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
   }
 
@@ -127,7 +107,7 @@ function errorResponse(request, env, message, status = 400) {
 }
 
 /* =====================================================
-   ENCODING HELPERS
+   ENCODING
 ===================================================== */
 
 function base64urlEncode(bytes) {
@@ -153,10 +133,8 @@ function base64urlDecode(value) {
     "="
   );
 
-  const binary = atob(padded);
-
   return Uint8Array.from(
-    binary,
+    atob(padded),
     character => character.charCodeAt(0)
   );
 }
@@ -174,7 +152,7 @@ function decodeJSON(value) {
 }
 
 /* =====================================================
-   CONSTANT-TIME COMPARISON
+   SECURITY
 ===================================================== */
 
 function constantTimeEqual(a, b) {
@@ -182,24 +160,14 @@ function constantTimeEqual(a, b) {
   const right = encoder.encode(String(b));
 
   let difference = left.length ^ right.length;
+  const length = Math.max(left.length, right.length);
 
-  const maxLength = Math.max(
-    left.length,
-    right.length
-  );
-
-  for (let i = 0; i < maxLength; i++) {
-    difference |=
-      (left[i % (left.length || 1)] || 0) ^
-      (right[i % (right.length || 1)] || 0);
+  for (let i = 0; i < length; i++) {
+    difference |= (left[i] || 0) ^ (right[i] || 0);
   }
 
   return difference === 0;
 }
-
-/* =====================================================
-   TOKEN SIGNING
-===================================================== */
 
 async function getSigningKey(secret) {
   if (!secret || secret.length < 32) {
@@ -211,10 +179,7 @@ async function getSigningKey(secret) {
   return crypto.subtle.importKey(
     "raw",
     encoder.encode(secret),
-    {
-      name: "HMAC",
-      hash: "SHA-256"
-    },
+    { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"]
   );
@@ -231,7 +196,6 @@ async function createToken(env) {
   };
 
   const body = encodeJSON(payload);
-
   const key = await getSigningKey(env.SESSION_SECRET);
 
   const signature = await crypto.subtle.sign(
@@ -246,19 +210,13 @@ async function createToken(env) {
 }
 
 async function verifyToken(token, env) {
-  if (!token || typeof token !== "string") {
-    return null;
-  }
+  if (!token || typeof token !== "string") return null;
 
   const parts = token.split(".");
-
-  if (parts.length !== 2) {
-    return null;
-  }
+  if (parts.length !== 2) return null;
 
   try {
     const [body, signature] = parts;
-
     const key = await getSigningKey(env.SESSION_SECRET);
 
     const valid = await crypto.subtle.verify(
@@ -282,35 +240,22 @@ async function verifyToken(token, env) {
     }
 
     return payload;
-
   } catch {
     return null;
   }
 }
 
-/* =====================================================
-   AUTHENTICATION
-===================================================== */
-
-async function authenticate(request, env) {
-  const authorization =
-    request.headers.get("Authorization");
+async function requireAdmin(request, env) {
+  const authorization = request.headers.get("Authorization");
 
   if (!authorization?.startsWith("Bearer ")) {
     return null;
   }
 
   const token = authorization.slice(7).trim();
+  const user = await verifyToken(token, env);
 
-  return verifyToken(token, env);
-}
-
-async function requireAdmin(request, env) {
-  const user = await authenticate(request, env);
-
-  if (!user) return null;
-
-  return user.role === "admin" ? user : null;
+  return user?.role === "admin" ? user : null;
 }
 
 /* =====================================================
@@ -319,23 +264,15 @@ async function requireAdmin(request, env) {
 
 function requireDatabase(env) {
   if (!env.CAMBO_TV_DB) {
-    throw new Error(
-      "CAMBO_TV_DB KV binding is missing."
-    );
+    throw new Error("CAMBO_TV_DB KV binding is missing.");
   }
 }
 
 async function getChannels(env) {
   requireDatabase(env);
 
-  const channels = await env.CAMBO_TV_DB.get(
-    CHANNELS_KEY,
-    "json"
-  );
-
-  return Array.isArray(channels)
-    ? channels
-    : DEFAULT_CHANNELS;
+  const value = await env.CAMBO_TV_DB.get(CHANNELS_KEY, "json");
+  return Array.isArray(value) ? value : [];
 }
 
 async function saveChannels(env, channels) {
@@ -350,14 +287,8 @@ async function saveChannels(env, channels) {
 async function getCandidates(env) {
   requireDatabase(env);
 
-  const candidates = await env.CAMBO_TV_DB.get(
-    DISCOVERY_KEY,
-    "json"
-  );
-
-  return Array.isArray(candidates)
-    ? candidates
-    : [];
+  const value = await env.CAMBO_TV_DB.get(DISCOVERY_KEY, "json");
+  return Array.isArray(value) ? value : [];
 }
 
 async function saveCandidates(env, candidates) {
@@ -376,10 +307,7 @@ async function saveCandidates(env, candidates) {
 function isSafeHttpsUrl(value, required = false) {
   if (!value) return !required;
 
-  if (
-    typeof value !== "string" ||
-    value.length > 2048
-  ) {
+  if (typeof value !== "string" || value.length > 2048) {
     return false;
   }
 
@@ -392,9 +320,99 @@ function isSafeHttpsUrl(value, required = false) {
       !url.username &&
       !url.password
     );
-
   } catch {
     return false;
+  }
+}
+
+/* =====================================================
+   NORMALIZATION
+===================================================== */
+
+function cleanText(value, max = 120) {
+  return String(value || "").trim().substring(0, max);
+}
+
+function normalizeName(value) {
+  return cleanText(value, 120)
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function normalizeCountry(value) {
+  return cleanText(value, 60).toLowerCase();
+}
+
+function channelDuplicateKey(name, country) {
+  return normalizeName(name) + "|" + normalizeCountry(country);
+}
+
+function countryName(code) {
+  return COUNTRY_NAMES[code] || code;
+}
+
+function normalizeCountryCode(value) {
+  return String(value || "").trim().toUpperCase();
+}
+
+function normalizeCategory(categories) {
+  if (!Array.isArray(categories) || !categories.length) {
+    return "General";
+  }
+
+  const value = String(categories[0]).toLowerCase();
+
+  const names = {
+    general: "General",
+    news: "News",
+    sports: "Sports",
+    movies: "Movies",
+    entertainment: "Entertainment",
+    music: "Music",
+    education: "Education",
+    kids: "Kids",
+    documentary: "Documentary",
+    religious: "Religious"
+  };
+
+  return names[value] || "General";
+}
+
+function qualityScore(value) {
+  const match = String(value || "").match(/(\d{3,4})p/i);
+  return match ? Number(match[1]) : 0;
+}
+
+function chooseBestStream(streams) {
+  return [...streams].sort((a, b) => {
+    return qualityScore(b.quality) - qualityScore(a.quality);
+  })[0];
+}
+
+/* =====================================================
+   REQUEST BODY
+===================================================== */
+
+async function readBody(request) {
+  const contentType = request.headers.get("Content-Type") || "";
+
+  if (!contentType.includes("application/json")) {
+    throw new Error("Content-Type must be application/json.");
+  }
+
+  const text = await request.text();
+
+  if (text.length > 30000) {
+    throw new Error("Request body is too large.");
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("Invalid JSON request body.");
   }
 }
 
@@ -411,33 +429,23 @@ function validateChannel(input) {
     return "Invalid channel data.";
   }
 
-  const name = String(input.name || "").trim();
-  const country = String(input.country || "").trim();
-  const category = String(input.category || "").trim();
-  const streamUrl = String(input.streamUrl || "").trim();
-  const sourceName = String(input.sourceName || "").trim();
-  const sourceUrl = String(input.sourceUrl || "").trim();
-  const logo = String(input.logo || "").trim();
+  const name = cleanText(input.name, 100);
+  const country = cleanText(input.country, 60);
+  const category = cleanText(input.category, 60);
+  const streamUrl = cleanText(input.streamUrl, 2048);
+  const sourceName = cleanText(input.sourceName, 120);
+  const sourceUrl = cleanText(input.sourceUrl, 2048);
+  const logo = cleanText(input.logoUrl || input.logo, 2048);
 
-  if (!name || name.length > 100) {
-    return "Channel name is required and must be under 100 characters.";
-  }
-
-  if (!country || country.length > 60) {
-    return "Country is required and must be under 60 characters.";
-  }
-
-  if (!category || category.length > 60) {
-    return "Category is required and must be under 60 characters.";
-  }
+  if (!name) return "Channel name is required.";
+  if (!country) return "Country is required.";
+  if (!category) return "Category is required.";
 
   if (!isSafeHttpsUrl(streamUrl, true)) {
     return "Stream URL must be a valid HTTPS URL.";
   }
 
-  if (!sourceName || sourceName.length > 120) {
-    return "Source name is required.";
-  }
+  if (!sourceName) return "Source name is required.";
 
   if (!isSafeHttpsUrl(sourceUrl, true)) {
     return "Source URL must be HTTPS.";
@@ -465,63 +473,33 @@ function normalizeChannel(input, existing = {}) {
   return {
     id: existing.id || crypto.randomUUID(),
 
-    name: String(input.name).trim(),
+    name: cleanText(input.name, 100),
 
-    shortName: String(
-      input.shortName ||
-      input.name.substring(0, 4)
-    ).trim().substring(0, 12),
+    shortName: cleanText(
+      input.shortName || input.name.substring(0, 4),
+      12
+    ),
 
-    country: String(input.country).trim(),
+    country: cleanText(input.country, 60),
+    category: cleanText(input.category, 60),
+    streamUrl: cleanText(input.streamUrl, 2048),
 
-    category: String(input.category).trim(),
+    logo: cleanText(input.logoUrl || input.logo, 2048),
 
-    streamUrl: String(input.streamUrl).trim(),
-
-    logo: String(input.logo || "").trim(),
-
-    sourceName: String(input.sourceName).trim(),
-
-    sourceUrl: String(input.sourceUrl).trim(),
+    sourceName: cleanText(input.sourceName, 120),
+    sourceUrl: cleanText(input.sourceUrl, 2048),
 
     rightsConfirmed: true,
-
     enabled: input.enabled !== false,
-
     featured: input.featured === true,
 
     updatedAt: new Date().toISOString(),
-
-    createdAt:
-      existing.createdAt || new Date().toISOString()
+    createdAt: existing.createdAt || new Date().toISOString()
   };
 }
 
 /* =====================================================
-   REQUEST BODY
-===================================================== */
-
-async function readBody(request) {
-  const contentType =
-    request.headers.get("Content-Type") || "";
-
-  if (!contentType.includes("application/json")) {
-    throw new Error(
-      "Content-Type must be application/json."
-    );
-  }
-
-  const text = await request.text();
-
-  if (text.length > 30000) {
-    throw new Error("Request body is too large.");
-  }
-
-  return JSON.parse(text);
-}
-
-/* =====================================================
-   DISCOVERY HELPERS
+   DISCOVERY SOURCE
 ===================================================== */
 
 async function fetchJson(url) {
@@ -535,95 +513,38 @@ async function fetchJson(url) {
   try {
     const response = await fetch(url, {
       method: "GET",
-      headers: {
-        "Accept": "application/json",
-        "User-Agent": "CAMBO-TV-Discovery/3.0"
-      },
+      headers: { "Accept": "application/json" },
       signal: controller.signal
     });
 
     if (!response.ok) {
-      throw new Error(
-        "Discovery source returned HTTP " +
-        response.status
-      );
+      throw new Error("Discovery source HTTP " + response.status);
     }
 
     return await response.json();
-
   } finally {
     clearTimeout(timeout);
   }
 }
 
-function normalizeCountryCode(value) {
-  return String(value || "")
-    .trim()
-    .toUpperCase();
-}
-
-function countryName(code) {
-  return COUNTRY_NAMES[code] || code;
-}
-
-function normalizeCategory(categories) {
-  if (!Array.isArray(categories) || !categories.length) {
-    return "General";
-  }
-
-  const value = String(categories[0]).toLowerCase();
-
-  const names = {
-    general: "General",
-    news: "News",
-    sports: "Sports",
-    movies: "Movies",
-    entertainment: "Entertainment",
-    music: "Music",
-    education: "Education",
-    kids: "Kids",
-    documentary: "Documentary",
-    religious: "Religious"
-  };
-
-  return names[value] || "General";
-}
-
-async function makeCandidateId(channelId, streamUrl) {
-  const value = channelId + "|" + streamUrl;
-
+async function makeCandidateId(channelId) {
   const hash = await crypto.subtle.digest(
     "SHA-256",
-    encoder.encode(value)
+    encoder.encode(String(channelId))
   );
 
-  return base64urlEncode(
-    new Uint8Array(hash)
-  ).substring(0, 32);
-}
-
-function isHttpsStream(value) {
-  if (!isSafeHttpsUrl(value, true)) {
-    return false;
-  }
-
-  return true;
+  return base64urlEncode(new Uint8Array(hash)).substring(0, 32);
 }
 
 /* =====================================================
-   AUTO CHANNEL DISCOVERY
+   DISCOVERY: SMART DUPLICATE DETECTION
 ===================================================== */
 
 async function adminDiscoverChannels(request, env) {
   const user = await requireAdmin(request, env);
 
   if (!user) {
-    return errorResponse(
-      request,
-      env,
-      "Unauthorized.",
-      401
-    );
+    return errorResponse(request, env, "Unauthorized.", 401);
   }
 
   const url = new URL(request.url);
@@ -632,50 +553,30 @@ async function adminDiscoverChannels(request, env) {
     url.searchParams.get("country") || "KH"
   );
 
-  const allowedCountries = [
-    "KH", "TH", "VN", "LA", "SG",
-    "MY", "ID", "PH", "US", "GB",
-    "FR", "DE", "JP", "KR", "CN",
-    "IN", "AU", "CA", "NZ", "ES",
-    "IT", "NL", "BR", "TR", "ALL"
-  ];
-
-  if (!allowedCountries.includes(requestedCountry)) {
-    return errorResponse(
-      request,
-      env,
-      "Unsupported country code."
-    );
+  if (!ALLOWED_COUNTRIES.includes(requestedCountry)) {
+    return errorResponse(request, env, "Unsupported country code.");
   }
 
   try {
-    const [channelData, streamData] = await Promise.all([
-      fetchJson(CHANNELS_API),
-      fetchJson(STREAMS_API)
-    ]);
+    const [channelData, streamData, existingChannels] =
+      await Promise.all([
+        fetchJson(CHANNELS_API),
+        fetchJson(STREAMS_API),
+        getChannels(env)
+      ]);
 
-    if (
-      !Array.isArray(channelData) ||
-      !Array.isArray(streamData)
-    ) {
-      throw new Error(
-        "Discovery source returned invalid data."
-      );
+    if (!Array.isArray(channelData) || !Array.isArray(streamData)) {
+      throw new Error("Discovery source returned invalid data.");
     }
 
-    const channelsById = new Map();
+    const metadata = new Map();
 
     for (const channel of channelData) {
-      if (!channel || !channel.id || !channel.name) {
-        continue;
-      }
+      if (!channel?.id || !channel?.name) continue;
 
       const code = normalizeCountryCode(channel.country);
 
-      if (
-        requestedCountry !== "ALL" &&
-        code !== requestedCountry
-      ) {
+      if (requestedCountry !== "ALL" && code !== requestedCountry) {
         continue;
       }
 
@@ -687,78 +588,91 @@ async function adminDiscoverChannels(request, env) {
         continue;
       }
 
-      channelsById.set(channel.id, channel);
+      metadata.set(channel.id, channel);
     }
-
-    const existingChannels = await getChannels(env);
 
     const existingKeys = new Set(
       existingChannels.map(channel =>
-        String(channel.name).toLowerCase() +
-        "|" +
-        String(channel.country).toLowerCase()
+        channelDuplicateKey(channel.name, channel.country)
       )
     );
 
-    const candidates = [];
-    const seen = new Set();
+    // Group streams by channel ID, not by stream URL.
+    const grouped = new Map();
 
     for (const stream of streamData) {
-      if (
-        !stream ||
-        !stream.channel ||
-        !stream.url ||
-        !isHttpsStream(stream.url)
-      ) {
+      if (!stream?.channel || !isSafeHttpsUrl(stream.url, true)) {
         continue;
       }
 
-      const channel = channelsById.get(stream.channel);
-
+      const channel = metadata.get(stream.channel);
       if (!channel) continue;
 
-      const duplicateKey =
-        String(channel.name).toLowerCase() +
-        "|" +
-        countryName(channel.country).toLowerCase();
+      if (!grouped.has(stream.channel)) {
+        grouped.set(stream.channel, []);
+      }
 
-      if (existingKeys.has(duplicateKey)) {
+      const list = grouped.get(stream.channel);
+
+      if (!list.some(item => item.url === stream.url)) {
+        list.push({
+          url: stream.url,
+          quality: stream.quality || null,
+          labels: Array.isArray(stream.labels) ? stream.labels : []
+        });
+      }
+    }
+
+    const candidates = [];
+    let alreadyRegistered = 0;
+
+    for (const [channelId, streams] of grouped.entries()) {
+      const channel = metadata.get(channelId);
+      const country = countryName(channel.country);
+
+      const key = channelDuplicateKey(channel.name, country);
+
+      if (existingKeys.has(key)) {
+        alreadyRegistered++;
         continue;
       }
 
-      const uniqueKey = stream.channel + "|" + stream.url;
+      if (!streams.length) continue;
 
-      if (seen.has(uniqueKey)) continue;
+      const best = chooseBestStream(streams);
+      const candidateId = await makeCandidateId(channelId);
 
-      seen.add(uniqueKey);
-
-      const candidateId = await makeCandidateId(
-        stream.channel,
-        stream.url
-      );
-
-      candidates.push({
+      const candidate = {
         candidateId,
-
-        externalId: channel.id,
+        externalId: channelId,
 
         name: channel.name,
-
         shortName: channel.name.substring(0, 4),
 
-        country: countryName(channel.country),
-
+        country,
         countryCode: channel.country,
 
         category: normalizeCategory(channel.categories),
 
-        streamUrl: stream.url,
+        streamUrl: best.url,
+        quality: best.quality || null,
 
-        quality: stream.quality || null,
+        alternateStreams: streams
+          .filter(item => item.url !== best.url)
+          .map(item => ({
+            streamUrl: item.url,
+            quality: item.quality || null,
+            labels: item.labels
+          })),
 
-        labels: Array.isArray(stream.labels)
-          ? stream.labels
-          : [],
+        streamCount: streams.length,
+
+        // URL syntax is checked. Actual playback has not
+        // been tested by this API.
+        streamStatus: "not_tested",
+        urlFormatValid: true,
+
+        labels: best.labels,
 
         sourceName: "IPTV-org public directory",
 
@@ -769,35 +683,48 @@ async function adminDiscoverChannels(request, env) {
         directoryUrl: DISCOVERY_SOURCE,
 
         rightsStatus: "pending",
-
         enabled: false,
 
         discoveredAt: new Date().toISOString()
-      });
+      };
 
-      if (candidates.length >= DISCOVERY_LIMIT) {
-        break;
-      }
+      candidates.push(candidate);
+
+      if (candidates.length >= DISCOVERY_LIMIT) break;
     }
 
-    await saveCandidates(env, candidates);
+    // One candidate per channel ID; also avoid duplicate names
+    // across different external IDs in the same country.
+    const uniqueCandidates = [];
+    const seenNames = new Set();
+
+    for (const candidate of candidates) {
+      const key = channelDuplicateKey(
+        candidate.name,
+        candidate.country
+      );
+
+      if (seenNames.has(key)) continue;
+
+      seenNames.add(key);
+      uniqueCandidates.push(candidate);
+    }
+
+    await saveCandidates(env, uniqueCandidates);
 
     return respond(request, env, {
       success: true,
-
       version: VERSION,
-
-      message: "Channel discovery completed.",
-
+      message: "Smart channel discovery completed.",
       country: requestedCountry,
 
-      totalMetadataChannels: channelsById.size,
+      totalMetadataChannels: metadata.size,
+      totalStreamChannels: grouped.size,
+      totalCandidates: uniqueCandidates.length,
+      pendingApproval: uniqueCandidates.length,
+      alreadyRegistered,
 
-      totalCandidates: candidates.length,
-
-      pendingApproval: candidates.length,
-
-      candidates
+      candidates: uniqueCandidates
     });
 
   } catch (error) {
@@ -813,19 +740,14 @@ async function adminDiscoverChannels(request, env) {
 }
 
 /* =====================================================
-   ADMIN: LIST DISCOVERY CANDIDATES
+   ADMIN: LIST CANDIDATES
 ===================================================== */
 
 async function adminListCandidates(request, env) {
   const user = await requireAdmin(request, env);
 
   if (!user) {
-    return errorResponse(
-      request,
-      env,
-      "Unauthorized.",
-      401
-    );
+    return errorResponse(request, env, "Unauthorized.", 401);
   }
 
   const candidates = await getCandidates(env);
@@ -838,19 +760,14 @@ async function adminListCandidates(request, env) {
 }
 
 /* =====================================================
-   ADMIN: IMPORT DISCOVERED CHANNEL
+   ADMIN: IMPORT CANDIDATE
 ===================================================== */
 
 async function adminImportCandidate(request, env) {
   const user = await requireAdmin(request, env);
 
   if (!user) {
-    return errorResponse(
-      request,
-      env,
-      "Unauthorized.",
-      401
-    );
+    return errorResponse(request, env, "Unauthorized.", 401);
   }
 
   let body;
@@ -858,23 +775,13 @@ async function adminImportCandidate(request, env) {
   try {
     body = await readBody(request);
   } catch (error) {
-    return errorResponse(
-      request,
-      env,
-      error.message
-    );
+    return errorResponse(request, env, error.message);
   }
 
-  const candidateId = String(
-    body.candidateId || ""
-  ).trim();
+  const candidateId = cleanText(body.candidateId, 100);
 
-  if (!candidateId || candidateId.length > 100) {
-    return errorResponse(
-      request,
-      env,
-      "Valid candidateId is required."
-    );
+  if (!candidateId) {
+    return errorResponse(request, env, "Valid candidateId is required.");
   }
 
   if (body.rightsConfirmed !== true) {
@@ -895,26 +802,24 @@ async function adminImportCandidate(request, env) {
     return errorResponse(
       request,
       env,
-      "Discovery candidate not found. Run discovery again.",
+      "Candidate not found. Run discovery again.",
       404
     );
   }
 
-  if (!isHttpsStream(candidate.streamUrl)) {
+  if (!isSafeHttpsUrl(candidate.streamUrl, true)) {
     return errorResponse(
       request,
       env,
-      "Candidate stream URL is not a valid HTTPS URL."
+      "Candidate stream URL is invalid."
     );
   }
 
   const channels = await getChannels(env);
 
   const duplicate = channels.some(channel =>
-    channel.name.toLowerCase() ===
-      candidate.name.toLowerCase() &&
-    channel.country.toLowerCase() ===
-      candidate.country.toLowerCase()
+    channelDuplicateKey(channel.name, channel.country) ===
+    channelDuplicateKey(candidate.name, candidate.country)
   );
 
   if (duplicate) {
@@ -936,29 +841,25 @@ async function adminImportCandidate(request, env) {
     sourceName: candidate.sourceName,
     sourceUrl: candidate.sourceUrl,
     rightsConfirmed: true,
-
-    // Imported channels stay disabled until
-    // the administrator checks and enables them.
     enabled: false,
     featured: false
   });
 
-  channels.push(newChannel);
+  // Keep alternative streams for administrator reference.
+  newChannel.alternateStreams = candidate.alternateStreams || [];
+  newChannel.streamStatus = "not_tested";
 
+  channels.push(newChannel);
   await saveChannels(env, channels);
 
-  const remainingCandidates = candidates.filter(
-    item => item.candidateId !== candidateId
+  await saveCandidates(
+    env,
+    candidates.filter(item => item.candidateId !== candidateId)
   );
-
-  await saveCandidates(env, remainingCandidates);
 
   return respond(request, env, {
     success: true,
-
-    message:
-      "Channel imported successfully. It is disabled until reviewed.",
-
+    message: "Channel imported. It remains disabled pending review.",
     channel: newChannel
   }, 201);
 }
@@ -982,7 +883,8 @@ async function publicChannels(request, env) {
       country: channel.country,
       category: channel.category,
       streamUrl: channel.streamUrl,
-      logo: channel.logo,
+      logo: channel.logo || "",
+      logoUrl: channel.logo || "",
       sourceName: channel.sourceName,
       sourceUrl: channel.sourceUrl,
       featured: channel.featured
@@ -1016,20 +918,13 @@ async function adminLogin(request, env) {
   try {
     body = await readBody(request);
   } catch (error) {
-    return errorResponse(
-      request,
-      env,
-      error.message
-    );
+    return errorResponse(request, env, error.message);
   }
 
   if (
     typeof body.password !== "string" ||
     body.password.length > 256 ||
-    !constantTimeEqual(
-      body.password,
-      env.ADMIN_PASSWORD
-    )
+    !constantTimeEqual(body.password, env.ADMIN_PASSWORD)
   ) {
     return errorResponse(
       request,
@@ -1051,14 +946,8 @@ async function adminLogin(request, env) {
         name: "CAMBO TV Administrator"
       }
     });
-
   } catch (error) {
-    return errorResponse(
-      request,
-      env,
-      error.message,
-      500
-    );
+    return errorResponse(request, env, error.message, 500);
   }
 }
 
@@ -1070,12 +959,7 @@ async function adminListChannels(request, env) {
   const user = await requireAdmin(request, env);
 
   if (!user) {
-    return errorResponse(
-      request,
-      env,
-      "Unauthorized.",
-      401
-    );
+    return errorResponse(request, env, "Unauthorized.", 401);
   }
 
   const channels = await getChannels(env);
@@ -1095,12 +979,7 @@ async function adminAddChannel(request, env) {
   const user = await requireAdmin(request, env);
 
   if (!user) {
-    return errorResponse(
-      request,
-      env,
-      "Unauthorized.",
-      401
-    );
+    return errorResponse(request, env, "Unauthorized.", 401);
   }
 
   let body;
@@ -1108,30 +987,20 @@ async function adminAddChannel(request, env) {
   try {
     body = await readBody(request);
   } catch (error) {
-    return errorResponse(
-      request,
-      env,
-      error.message
-    );
+    return errorResponse(request, env, error.message);
   }
 
   const validation = validateChannel(body);
 
   if (validation) {
-    return errorResponse(
-      request,
-      env,
-      validation
-    );
+    return errorResponse(request, env, validation);
   }
 
   const channels = await getChannels(env);
 
   const duplicate = channels.some(channel =>
-    channel.name.toLowerCase() ===
-      body.name.trim().toLowerCase() &&
-    channel.country.toLowerCase() ===
-      body.country.trim().toLowerCase()
+    channelDuplicateKey(channel.name, channel.country) ===
+    channelDuplicateKey(body.name, body.country)
   );
 
   if (duplicate) {
@@ -1146,7 +1015,6 @@ async function adminAddChannel(request, env) {
   const channel = normalizeChannel(body);
 
   channels.push(channel);
-
   await saveChannels(env, channels);
 
   return respond(request, env, {
@@ -1164,12 +1032,7 @@ async function adminUpdateChannel(request, env, id) {
   const user = await requireAdmin(request, env);
 
   if (!user) {
-    return errorResponse(
-      request,
-      env,
-      "Unauthorized.",
-      401
-    );
+    return errorResponse(request, env, "Unauthorized.", 401);
   }
 
   let body;
@@ -1177,44 +1040,27 @@ async function adminUpdateChannel(request, env, id) {
   try {
     body = await readBody(request);
   } catch (error) {
-    return errorResponse(
-      request,
-      env,
-      error.message
-    );
+    return errorResponse(request, env, error.message);
   }
 
   const validation = validateChannel(body);
 
   if (validation) {
-    return errorResponse(
-      request,
-      env,
-      validation
-    );
+    return errorResponse(request, env, validation);
   }
 
   const channels = await getChannels(env);
 
-  const index = channels.findIndex(
-    channel => channel.id === id
-  );
+  const index = channels.findIndex(channel => channel.id === id);
 
   if (index === -1) {
-    return errorResponse(
-      request,
-      env,
-      "Channel not found.",
-      404
-    );
+    return errorResponse(request, env, "Channel not found.", 404);
   }
 
   const duplicate = channels.some((channel, i) =>
     i !== index &&
-    channel.name.toLowerCase() ===
-      body.name.trim().toLowerCase() &&
-    channel.country.toLowerCase() ===
-      body.country.trim().toLowerCase()
+    channelDuplicateKey(channel.name, channel.country) ===
+    channelDuplicateKey(body.name, body.country)
   );
 
   if (duplicate) {
@@ -1226,10 +1072,11 @@ async function adminUpdateChannel(request, env, id) {
     );
   }
 
-  const updated = normalizeChannel(
-    body,
-    channels[index]
-  );
+  const updated = normalizeChannel(body, channels[index]);
+
+  // Preserve existing alternative stream information.
+  updated.alternateStreams = channels[index].alternateStreams || [];
+  updated.streamStatus = channels[index].streamStatus || "not_tested";
 
   channels[index] = updated;
 
@@ -1250,31 +1097,17 @@ async function adminDeleteChannel(request, env, id) {
   const user = await requireAdmin(request, env);
 
   if (!user) {
-    return errorResponse(
-      request,
-      env,
-      "Unauthorized.",
-      401
-    );
+    return errorResponse(request, env, "Unauthorized.", 401);
   }
 
   const channels = await getChannels(env);
-
-  const index = channels.findIndex(
-    channel => channel.id === id
-  );
+  const index = channels.findIndex(channel => channel.id === id);
 
   if (index === -1) {
-    return errorResponse(
-      request,
-      env,
-      "Channel not found.",
-      404
-    );
+    return errorResponse(request, env, "Channel not found.", 404);
   }
 
   channels.splice(index, 1);
-
   await saveChannels(env, channels);
 
   return respond(request, env, {
@@ -1297,6 +1130,9 @@ async function healthCheck(request, env) {
       "channels",
       "admin",
       "discovery",
+      "duplicate-detection",
+      "alternate-streams",
+      "url-format-validation",
       "country-filter"
     ],
     timestamp: new Date().toISOString()
@@ -1309,7 +1145,6 @@ async function healthCheck(request, env) {
 
 async function handleRequest(request, env) {
   const url = new URL(request.url);
-
   const path = url.pathname;
   const method = request.method;
 
@@ -1320,40 +1155,23 @@ async function handleRequest(request, env) {
     });
   }
 
-  if (
-    path === "/api/health" &&
-    method === "GET"
-  ) {
+  if (path === "/api/health" && method === "GET") {
     return healthCheck(request, env);
   }
 
-  if (
-    path === "/api/channels" &&
-    method === "GET"
-  ) {
+  if (path === "/api/channels" && method === "GET") {
     return publicChannels(request, env);
   }
 
-  if (
-    path === "/api/admin/login" &&
-    method === "POST"
-  ) {
+  if (path === "/api/admin/login" && method === "POST") {
     return adminLogin(request, env);
   }
 
-  if (
-    path === "/api/admin/me" &&
-    method === "GET"
-  ) {
+  if (path === "/api/admin/me" && method === "GET") {
     const user = await requireAdmin(request, env);
 
     if (!user) {
-      return errorResponse(
-        request,
-        env,
-        "Unauthorized.",
-        401
-      );
+      return errorResponse(request, env, "Unauthorized.", 401);
     }
 
     return respond(request, env, {
@@ -1366,10 +1184,7 @@ async function handleRequest(request, env) {
     });
   }
 
-  if (
-    path === "/api/admin/discover" &&
-    method === "GET"
-  ) {
+  if (path === "/api/admin/discover" && method === "GET") {
     return adminDiscoverChannels(request, env);
   }
 
@@ -1387,17 +1202,11 @@ async function handleRequest(request, env) {
     return adminImportCandidate(request, env);
   }
 
-  if (
-    path === "/api/admin/channels" &&
-    method === "GET"
-  ) {
+  if (path === "/api/admin/channels" && method === "GET") {
     return adminListChannels(request, env);
   }
 
-  if (
-    path === "/api/admin/channels" &&
-    method === "POST"
-  ) {
+  if (path === "/api/admin/channels" && method === "POST") {
     return adminAddChannel(request, env);
   }
 
@@ -1433,12 +1242,8 @@ export default {
   async fetch(request, env) {
     try {
       return await handleRequest(request, env);
-
     } catch (error) {
-      console.error(
-        "CAMBO TV API error:",
-        error
-      );
+      console.error("CAMBO TV API error:", error);
 
       return respond(request, env, {
         success: false,
