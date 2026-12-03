@@ -2,8 +2,9 @@
 /* =====================================================
    CAMBO TV
    PREMIUM STREAMING PLATFORM
-   UI VERSION 2.1.0
+   UI VERSION 2.2.0
    PREMIUM DARK + GOLD
+   HLS + YOUTUBE EMBED READY
    SVG ICONS + SVG COUNTRY FLAGS
 ===================================================== */
 
@@ -40,8 +41,7 @@
   --radius-lg: 18px;
   --radius-xl: 24px;
 
-  --shadow:
-    0 12px 35px rgba(0, 0, 0, 0.25);
+  --shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
 }
 
 /* =====================================================
@@ -57,6 +57,7 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-height) + 15px);
 }
 
 body {
@@ -72,6 +73,7 @@ body {
   font-size: 14px;
   line-height: 1.6;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button,
@@ -114,7 +116,9 @@ svg {
   stroke-linejoin: round;
 }
 
-/* Hidden SVG symbol library */
+.hidden {
+  display: none !important;
+}
 
 .svg-library {
   position: absolute;
@@ -147,6 +151,7 @@ svg {
   z-index: 100;
   width: var(--sidebar-width);
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   padding: 24px 17px;
@@ -273,6 +278,28 @@ svg {
 }
 
 /* =====================================================
+   SIDEBAR OVERLAY
+===================================================== */
+
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: 0.25s ease;
+}
+
+.sidebar.open ~ .sidebar-overlay,
+body.sidebar-open .sidebar-overlay {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* =====================================================
    MAIN CONTENT
 ===================================================== */
 
@@ -297,6 +324,7 @@ svg {
   background: rgba(8, 12, 21, 0.92);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .header-left,
@@ -304,6 +332,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
 }
 
 .page-title {
@@ -350,6 +379,7 @@ svg {
 
 .section {
   margin-bottom: 30px;
+  min-width: 0;
 }
 
 .section-header {
@@ -546,8 +576,6 @@ svg {
   font-size: 9px;
   font-weight: 800;
 }
-
-/* Inline SVG flags */
 
 .country-flag {
   width: 23px;
@@ -885,30 +913,75 @@ svg {
 }
 
 /* =====================================================
-   PLAYER
+   PLAYER CONTAINER
 ===================================================== */
 
 .player-container {
+  position: relative;
   width: 100%;
   overflow: hidden;
+  isolation: isolate;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: #000;
   box-shadow: var(--shadow);
 }
 
-.video-player,
-.player-container video {
+/* Keep all video content in a stable 16:9 frame. */
+
+.video-wrapper {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+}
+
+/* HLS / Native Video */
+
+.video-player,
+.player-container video,
+.video-wrapper video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: block;
+  border: 0;
   background: #000;
   object-fit: contain;
 }
 
+/* Official YouTube Live Embed */
+
+.youtube-player,
+.youtube-embed,
+.video-wrapper iframe,
+.player-container iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  background: #000;
+}
+
+/* Prevent iframe from overflowing mobile screens. */
+
+.video-wrapper iframe {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Player placeholder */
+
 .player-placeholder,
 .player-error {
-  min-height: 280px;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -942,6 +1015,35 @@ svg {
   max-width: 400px;
   color: var(--muted);
   font-size: 12px;
+}
+
+/* Player loading state */
+
+.player-placeholder .loading-spinner {
+  width: 38px;
+  height: 38px;
+}
+
+/* =====================================================
+   PLAYER INFORMATION
+===================================================== */
+
+.now-playing,
+.player-info,
+.player-details {
+  min-width: 0;
+}
+
+.current-channel,
+.current-channel-info {
+  min-width: 0;
+}
+
+.current-channel img,
+.current-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* =====================================================
@@ -1167,6 +1269,36 @@ svg {
   .channel-actions {
     align-items: flex-start;
   }
+
+  .player-container {
+    border-radius: 12px;
+  }
+
+  .video-wrapper {
+    aspect-ratio: 16 / 9;
+  }
+
+  .player-placeholder,
+  .player-error {
+    padding: 14px;
+    gap: 9px;
+  }
+
+  .player-placeholder svg,
+  .player-error svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .player-placeholder h3,
+  .player-error h3 {
+    font-size: 14px;
+  }
+
+  .player-placeholder p,
+  .player-error p {
+    font-size: 11px;
+  }
 }
 
 /* =====================================================
@@ -1219,6 +1351,21 @@ svg {
   .cambo-toast {
     right: 12px;
     bottom: 15px;
+  }
+
+  .player-container {
+    border-radius: 10px;
+  }
+}
+
+/* =====================================================
+   LANDSCAPE MOBILE PLAYER
+===================================================== */
+
+@media (max-width: 760px) and (orientation: landscape) {
+  .video-wrapper {
+    max-height: 75vh;
+    aspect-ratio: 16 / 9;
   }
 }
 
