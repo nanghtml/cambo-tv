@@ -2,7 +2,6 @@
 name = "cambo-tv"
 main = "worker/index.js"
 compatibility_date = "2026-12-02"
-
 workers_dev = true
 
 [[kv_namespaces]]
@@ -10,4 +9,8 @@ binding = "CAMBO_TV_DB"
 id = "4d560564db574bccb48530c1d695484a"
 
 [vars]
-ALLOWED_ORIGIN = "https://YOUR-ACTUAL-WEBSITE.pages.dev"
+ALLOWED_ORIGIN = "https://cambo-tv.nang143143.workers.dev"
+
+[assets]
+directory = "."
+run_worker_first = ["/api/*"]
