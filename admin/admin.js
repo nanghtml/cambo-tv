@@ -1,20 +1,18 @@
 
 /* =====================================================
-   CAMBO TV ADMIN DASHBOARD
-   Version: 3.1.0
-   Premium Admin System
+   CAMBO TV — ADMIN DASHBOARD
+   Version: 3.0.0
 
    Features:
    - Secure Admin Login
    - Session Verification
-   - Cloudflare Worker API v3
-   - Channel Management CRUD
-   - Search & Country Filters
+   - Channel CRUD
    - Dashboard Statistics
+   - Search / Country / Status Filters
    - Auto Channel Discovery
-   - Candidate Review & Import
-   - Mobile Navigation
-   - Error Handling
+   - Candidate Review and Import
+   - Responsive Navigation
+   - Safe HTML Rendering
 ===================================================== */
 
 "use strict";
@@ -26,147 +24,136 @@
 const API_BASE = "https://cambo-tv.nang143143.workers.dev/api";
 const TOKEN_KEY = "cambo_tv_admin_token";
 
-let adminToken = sessionStorage.getItem(TOKEN_KEY) || "";
+const API = {
+  login: `${API_BASE}/admin/login`,
+  me: `${API_BASE}/admin/me`,
+  channels: `${API_BASE}/admin/channels`,
+  discover: `${API_BASE}/admin/discover`,
+  candidates: `${API_BASE}/admin/discover/candidates`,
+  importCandidate: `${API_BASE}/admin/discover/import`
+};
+
+/* =====================================================
+   STATE
+===================================================== */
+
+let adminToken = localStorage.getItem(TOKEN_KEY) || "";
 let channels = [];
 let candidates = [];
-
-let toastTimer = null;
+let currentView = "overview";
 let isSaving = false;
-let isLoadingChannels = false;
 let isDiscovering = false;
-let isImporting = false;
 
 /* =====================================================
    DOM HELPERS
 ===================================================== */
 
-const $ = selector => document.querySelector(selector);
+const $ = (selector) => document.querySelector(selector);
 
-const loginScreen = $("#loginScreen");
-const dashboard = $("#dashboard");
-const loginForm = $("#loginForm");
-const loginError = $("#loginError");
-const channelForm = $("#channelForm");
-const channelModal = $("#channelModal");
+const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+function getElement(id) {
+  return document.getElementById(id);
+}
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
-    "'": "&#039;"
+    "'": "&#39;"
   })[char]);
 }
 
-function safeURL(value) {
-  try {
-    const url = new URL(String(value || ""));
+function showElement(element) {
+  if (element) element.classList.remove("hidden");
+}
 
-    if (
-      url.protocol !== "https:" ||
-      !url.hostname ||
-      url.username ||
-      url.password
-    ) {
-      return "";
-    }
+function hideElement(element) {
+  if (element) element.classList.add("hidden");
+}
 
-    return url.href;
-  } catch {
-    return "";
+function setText(id, value) {
+  const element = getElement(id);
+  if (element) element.textContent = String(value ?? "");
+}
+
+function setButtonLoading(button, loading, loadingText, normalText) {
+  if (!button) return;
+
+  button.disabled = loading;
+
+  if (loading) {
+    button.dataset.originalText = button.innerHTML;
+    button.textContent = loadingText || "Please wait...";
+  } else {
+    button.innerHTML = button.dataset.originalText || normalText || "Submit";
+    delete button.dataset.originalText;
   }
 }
-
-function safeChannelURL(value) {
-  return Boolean(safeURL(value));
-}
-
-function setText(selector, value) {
-  const element = $(selector);
-
-  if (element) {
-    element.textContent = String(value ?? "");
-  }
-}
-
-/* =====================================================
-   NOTIFICATIONS
-===================================================== */
 
 function showToast(message, type = "success") {
-  const toast = $("#toast");
-
+  const toast = getElement("toast");
   if (!toast) return;
 
   toast.textContent = message;
-  toast.className = "toast show";
+  toast.className = `toast show ${type}`;
 
-  if (type === "error") {
-    toast.classList.add("error");
-  }
+  window.clearTimeout(showToast.timer);
 
-  clearTimeout(toastTimer);
-
-  toastTimer = setTimeout(() => {
+  showToast.timer = window.setTimeout(() => {
     toast.className = "toast";
-  }, 4000);
+  }, 3500);
 }
 
-/* =====================================================
-   BUTTON LOADING
-===================================================== */
+function showError(id, message) {
+  const element = getElement(id);
+  if (!element) return;
 
-function setButtonLoading(button, loading, message = "Please wait...") {
-  if (!button) return;
+  element.textContent = message || "";
+}
 
-  if (loading) {
-    if (!button.dataset.originalHTML) {
-      button.dataset.originalHTML = button.innerHTML;
-    }
+function clearError(id) {
+  showError(id, "");
+}
 
-    button.disabled = true;
-    button.textContent = message;
+function formatCountry(country) {
+  return String(country || "Unknown").trim();
+}
 
-  } else {
-    button.disabled = false;
-
-    if (button.dataset.originalHTML) {
-      button.innerHTML = button.dataset.originalHTML;
-      delete button.dataset.originalHTML;
-    }
-  }
+function isEnabled(channel) {
+  return channel.enabled === true || channel.status === "active";
 }
 
 /* =====================================================
    API REQUEST
 ===================================================== */
 
-async function apiRequest(path, options = {}) {
+async function apiRequest(url, options = {}) {
   const headers = {
-    Accept: "application/json",
+    "Accept": "application/json",
     ...(options.headers || {})
   };
 
-  if (options.body !== undefined && options.body !== null) {
+  if (options.body && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
   }
 
   if (adminToken) {
-    headers.Authorization = "Bearer " + adminToken;
+    headers.Authorization = `Bearer ${adminToken}`;
   }
 
   let response;
 
   try {
-    response = await fetch(API_BASE + path, {
+    response = await fetch(url, {
       ...options,
-      headers,
-      cache: "no-store"
+      headers
     });
   } catch (error) {
     throw new Error(
-      "Cannot connect to CAMBO TV API. Check your internet connection."
+      "មិនអាចភ្ជាប់ទៅ CAMBO TV API បានទេ។ សូមពិនិត្យ Internet និង Worker។"
     );
   }
 
@@ -175,30 +162,23 @@ async function apiRequest(path, options = {}) {
   try {
     data = await response.json();
   } catch {
-    throw new Error(
-      "Invalid API response. Please check the Worker deployment."
+    throw new Error(`API returned an invalid response (${response.status}).`);
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    const error = new Error(
+      data.message || data.error || "Session ផុតកំណត់ ឬមិនមានសិទ្ធិចូលប្រើ។"
     );
+
+    error.status = response.status;
+    throw error;
   }
 
   if (!response.ok || data.success === false) {
-    if (
-      response.status === 401 &&
-      path !== "/admin/login"
-    ) {
-      clearSession();
-
-      showLogin();
-
-      showToast(
-        "Session expired. Please sign in again.",
-        "error"
-      );
-    }
-
     throw new Error(
-      data.error ||
       data.message ||
-      "Request failed (" + response.status + ")."
+      data.error ||
+      `Request failed (${response.status})`
     );
   }
 
@@ -206,248 +186,147 @@ async function apiRequest(path, options = {}) {
 }
 
 /* =====================================================
-   SESSION MANAGEMENT
+   LOGIN / SESSION
 ===================================================== */
 
-function saveSession(token) {
-  adminToken = token;
-
-  sessionStorage.setItem(
-    TOKEN_KEY,
-    token
-  );
+function showLogin() {
+  showElement(getElement("loginScreen"));
+  hideElement(getElement("dashboard"));
 }
 
-function clearSession() {
-  adminToken = "";
-
-  sessionStorage.removeItem(TOKEN_KEY);
+function showDashboard() {
+  hideElement(getElement("loginScreen"));
+  showElement(getElement("dashboard"));
 }
 
-/* =====================================================
-   LOGIN
-===================================================== */
+async function handleLogin(event) {
+  event.preventDefault();
 
-async function login(password) {
-  const button = $("#loginButton");
+  const passwordInput = getElement("password");
+  const button = getElement("loginButton");
 
-  if (!password) {
-    loginError.textContent = "Please enter your password.";
+  const password = passwordInput?.value || "";
+
+  clearError("loginError");
+
+  if (!password.trim()) {
+    showError("loginError", "សូមបញ្ចូល Administrator Password។");
     return;
   }
 
   setButtonLoading(button, true, "Signing in...");
 
-  loginError.textContent = "";
-
   try {
-    const result = await apiRequest("/admin/login", {
+    const result = await apiRequest(API.login, {
       method: "POST",
       body: JSON.stringify({ password })
     });
 
-    if (!result.token) {
-      throw new Error(
-        "Login response does not contain an administrator token."
-      );
+    const token =
+      result.token ||
+      result.accessToken ||
+      result.session?.token;
+
+    if (!token) {
+      throw new Error("API មិនបានផ្ញើ Admin Token មកវិញទេ។");
     }
 
-    saveSession(result.token);
+    adminToken = token;
+    localStorage.setItem(TOKEN_KEY, adminToken);
 
-    $("#password").value = "";
+    passwordInput.value = "";
 
-    const verified = await verifySession();
+    showDashboard();
+    showToast("Admin Login បានជោគជ័យ។");
 
-    if (!verified) {
-      throw new Error(
-        "Administrator session verification failed."
-      );
-    }
-
-    showToast("Welcome to CAMBO TV Admin.");
+    await initializeDashboard();
 
   } catch (error) {
-    clearSession();
+    adminToken = "";
+    localStorage.removeItem(TOKEN_KEY);
 
     showLogin();
-
-    loginError.textContent = error.message;
-
+    showError("loginError", error.message);
   } finally {
     setButtonLoading(button, false);
   }
 }
 
-/* =====================================================
-   VERIFY SESSION
-===================================================== */
-
 async function verifySession() {
-  if (!adminToken) {
-    showLogin();
-    return false;
-  }
+  if (!adminToken) return false;
 
   try {
-    const result = await apiRequest("/admin/me");
-
-    if (result.success !== true) {
-      throw new Error("Invalid administrator session.");
-    }
-
-    showDashboard();
-
-    await loadChannels();
+    await apiRequest(API.me, {
+      method: "GET"
+    });
 
     return true;
 
   } catch (error) {
-    clearSession();
+    if (error.status === 401 || error.status === 403) {
+      adminToken = "";
+      localStorage.removeItem(TOKEN_KEY);
+      return false;
+    }
 
-    showLogin();
-
+    showToast(error.message, "error");
     return false;
   }
 }
 
-/* =====================================================
-   SCREEN CONTROL
-===================================================== */
-
-function showLogin() {
-  if (loginScreen) {
-    loginScreen.classList.remove("hidden");
-  }
-
-  if (dashboard) {
-    dashboard.classList.add("hidden");
-  }
-
-  document.body.style.overflow = "";
-}
-
-function showDashboard() {
-  if (!adminToken) {
-    showLogin();
-    return;
-  }
-
-  if (loginScreen) {
-    loginScreen.classList.add("hidden");
-  }
-
-  if (dashboard) {
-    dashboard.classList.remove("hidden");
-  }
-
-  showView("overview");
-}
-
 function logout(showMessage = true) {
-  clearSession();
+  adminToken = "";
+  localStorage.removeItem(TOKEN_KEY);
 
   channels = [];
   candidates = [];
 
-  closeModal();
-  closeSidebar();
   showLogin();
 
-  renderDashboard();
-  renderChannelTable();
-
   if (showMessage) {
-    showToast("You have signed out.");
+    showToast("អ្នកបាន Sign Out ហើយ។");
   }
 }
 
 /* =====================================================
-   DASHBOARD NAVIGATION
+   DASHBOARD INITIALIZATION
 ===================================================== */
 
-function showView(viewName) {
-  const allowedViews = [
-    "overview",
-    "channels",
-    "discovery"
-  ];
+async function initializeDashboard() {
+  showDashboard();
 
-  if (!allowedViews.includes(viewName)) {
-    viewName = "overview";
-  }
+  await loadChannels();
 
-  document.querySelectorAll(".view").forEach(view => {
-    view.classList.remove("active");
-  });
-
-  document.querySelectorAll(".nav-item").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.view === viewName
-    );
-  });
-
-  const view = $("#" + viewName + "View");
-
-  if (view) {
-    view.classList.add("active");
-  }
-
-  const headings = {
-    overview: "Overview",
-    channels: "Channels",
-    discovery: "Auto Discovery"
-  };
-
-  setText("#pageHeading", headings[viewName]);
-
-  closeSidebar();
+  setView("overview");
 }
-
-function closeSidebar() {
-  const sidebar = $("#sidebar");
-
-  if (sidebar) {
-    sidebar.classList.remove("open");
-  }
-}
-
-/* =====================================================
-   CHANNEL LOADING
-===================================================== */
 
 async function loadChannels() {
-  if (!adminToken || isLoadingChannels) {
-    return;
-  }
-
-  isLoadingChannels = true;
-
-  const table = $("#channelTable");
-  const refreshButton = $("#refreshButton");
+  const table = getElement("channelTable");
+  const recent = getElement("recentChannels");
 
   if (table) {
     table.innerHTML = `
       <tr>
-        <td colspan="6" class="empty-cell">
-          Loading channels...
-        </td>
+        <td colspan="6" class="empty-cell">Loading channels...</td>
       </tr>
     `;
   }
 
-  setButtonLoading(refreshButton, true, "Refreshing...");
-
   try {
-    const result = await apiRequest("/admin/channels");
+    const result = await apiRequest(API.channels, {
+      method: "GET"
+    });
 
     channels = Array.isArray(result.channels)
       ? result.channels
       : [];
 
-    renderDashboard();
+    renderDashboardStats();
+    renderRecentChannels();
     renderChannelTable();
-    updateCountryFilter();
+    populateCountryFilter();
+
+    return channels;
 
   } catch (error) {
     if (table) {
@@ -460,12 +339,19 @@ async function loadChannels() {
       `;
     }
 
+    if (recent) {
+      recent.innerHTML = `
+        <tr>
+          <td colspan="3" class="empty-cell">
+            Unable to load channels.
+          </td>
+        </tr>
+      `;
+    }
+
     showToast(error.message, "error");
 
-  } finally {
-    isLoadingChannels = false;
-
-    setButtonLoading(refreshButton, false);
+    return [];
   }
 }
 
@@ -473,147 +359,75 @@ async function loadChannels() {
    DASHBOARD STATISTICS
 ===================================================== */
 
-function renderDashboard() {
-  const active = channels.filter(channel =>
-    channel.enabled === true &&
-    channel.rightsConfirmed === true
-  );
+function renderDashboardStats() {
+  const total = channels.length;
+  const active = channels.filter(isEnabled).length;
 
   const countries = new Set(
     channels
-      .map(channel => channel.country)
-      .filter(Boolean)
+      .map(channel => formatCountry(channel.country))
+      .filter(country => country !== "Unknown")
   );
 
-  setText("#totalChannels", channels.length);
-  setText("#activeChannels", active.length);
-  setText("#totalCountries", countries.size);
-
-  const recent = [...channels]
-    .sort((a, b) =>
-      String(b.updatedAt || b.createdAt || "")
-        .localeCompare(
-          String(a.updatedAt || a.createdAt || "")
-        )
-    )
-    .slice(0, 5);
-
-  const container = $("#recentChannels");
-
-  if (!container) return;
-
-  container.innerHTML = recent.length
-    ? recent.map(channel => {
-        const isActive =
-          channel.enabled === true &&
-          channel.rightsConfirmed === true;
-
-        return `
-          <tr>
-            <td>${renderChannelName(channel)}</td>
-
-            <td>${escapeHTML(channel.country)}</td>
-
-            <td>
-              <span class="status ${
-                isActive ? "active" : "disabled"
-              }">
-                ${isActive ? "ACTIVE" : "DISABLED"}
-              </span>
-            </td>
-          </tr>
-        `;
-      }).join("")
-    : `
-      <tr>
-        <td colspan="3" class="empty-cell">
-          No channels added yet.
-        </td>
-      </tr>
-    `;
-
-  attachImageFallbacks(container);
+  setText("totalChannels", total);
+  setText("activeChannels", active);
+  setText("totalCountries", countries.size);
 }
 
 /* =====================================================
-   CHANNEL DISPLAY
+   RECENT CHANNELS
 ===================================================== */
 
-function renderChannelName(channel) {
-  const logo = safeURL(channel.logo);
+function renderRecentChannels() {
+  const tbody = getElement("recentChannels");
+  if (!tbody) return;
 
-  const fallbackText = (
-    channel.shortName ||
-    channel.name ||
-    "TV"
-  ).substring(0, 3);
+  const recent = [...channels].slice(-5).reverse();
 
-  const image = logo
-    ? `
-      <img
-        class="channel-logo"
-        src="${escapeHTML(logo)}"
-        alt=""
-        loading="lazy"
-      >
-    `
-    : `
-      <div class="channel-fallback">
-        ${escapeHTML(fallbackText)}
-      </div>
+  if (!recent.length) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="3" class="empty-cell">
+          No channels have been added yet.
+        </td>
+      </tr>
     `;
+    return;
+  }
 
-  return `
-    <div class="channel-cell">
-      ${image}
-
-      <div>
+  tbody.innerHTML = recent.map(channel => `
+    <tr>
+      <td>
         <strong>${escapeHTML(channel.name)}</strong>
-        <small>
-          ${escapeHTML(channel.sourceName || "Unknown source")}
-        </small>
-      </div>
-    </div>
-  `;
-}
-
-function attachImageFallbacks(container) {
-  if (!container) return;
-
-  container.querySelectorAll("img.channel-logo").forEach(image => {
-    image.addEventListener("error", () => {
-      const fallback = document.createElement("div");
-
-      fallback.className = "channel-fallback";
-      fallback.textContent = "TV";
-
-      image.replaceWith(fallback);
-    }, { once: true });
-  });
+      </td>
+      <td>${escapeHTML(channel.country)}</td>
+      <td>
+        <span class="status-badge ${isEnabled(channel) ? "active" : "disabled"}">
+          ${isEnabled(channel) ? "Active" : "Disabled"}
+        </span>
+      </td>
+    </tr>
+  `).join("");
 }
 
 /* =====================================================
    COUNTRY FILTER
 ===================================================== */
 
-function updateCountryFilter() {
-  const select = $("#countryFilter");
-
+function populateCountryFilter() {
+  const select = getElement("countryFilter");
   if (!select) return;
 
-  const current = select.value;
+  const selected = select.value;
 
-  const countries = [
-    ...new Set(
-      channels
-        .map(channel => channel.country)
-        .filter(Boolean)
-    )
-  ].sort((a, b) => a.localeCompare(b));
+  const countries = [...new Set(
+    channels
+      .map(channel => formatCountry(channel.country))
+      .filter(country => country !== "Unknown")
+  )].sort();
 
   select.innerHTML = `
     <option value="">All countries</option>
-
     ${countries.map(country => `
       <option value="${escapeHTML(country)}">
         ${escapeHTML(country)}
@@ -621,197 +435,175 @@ function updateCountryFilter() {
     `).join("")}
   `;
 
-  if (countries.includes(current)) {
-    select.value = current;
+  if (countries.includes(selected)) {
+    select.value = selected;
   }
-}
-
-/* =====================================================
-   CHANNEL FILTERING
-===================================================== */
-
-function getFilteredChannels() {
-  const search = ($("#channelSearch")?.value || "")
-    .trim()
-    .toLowerCase();
-
-  const country = $("#countryFilter")?.value || "";
-  const status = $("#statusFilter")?.value || "";
-
-  return channels.filter(channel => {
-    const matchesSearch = [
-      channel.name,
-      channel.shortName,
-      channel.country,
-      channel.category,
-      channel.sourceName
-    ].some(value =>
-      String(value || "")
-        .toLowerCase()
-        .includes(search)
-    );
-
-    const matchesCountry =
-      !country || channel.country === country;
-
-    const isActive =
-      channel.enabled === true &&
-      channel.rightsConfirmed === true;
-
-    const matchesStatus =
-      !status ||
-      (status === "active" && isActive) ||
-      (status === "disabled" && !isActive);
-
-    return (
-      matchesSearch &&
-      matchesCountry &&
-      matchesStatus
-    );
-  });
 }
 
 /* =====================================================
    CHANNEL TABLE
 ===================================================== */
 
-function renderChannelTable() {
-  const table = $("#channelTable");
+function getFilteredChannels() {
+  const search = (
+    getElement("channelSearch")?.value || ""
+  ).trim().toLowerCase();
 
-  if (!table) return;
+  const country = getElement("countryFilter")?.value || "";
+  const status = getElement("statusFilter")?.value || "";
+
+  return channels.filter(channel => {
+    const matchesSearch = [
+      channel.name,
+      channel.shortName,
+      channel.country,
+      channel.category
+    ].some(value =>
+      String(value || "").toLowerCase().includes(search)
+    );
+
+    const matchesCountry =
+      !country || channel.country === country;
+
+    const matchesStatus =
+      !status ||
+      (status === "active" && isEnabled(channel)) ||
+      (status === "disabled" && !isEnabled(channel));
+
+    return matchesSearch && matchesCountry && matchesStatus;
+  });
+}
+
+function renderChannelTable() {
+  const tbody = getElement("channelTable");
+  if (!tbody) return;
 
   const filtered = getFilteredChannels();
 
-  setText(
-    "#tableCount",
-    filtered.length + " of " + channels.length + " channels"
-  );
-
   if (!filtered.length) {
-    table.innerHTML = `
+    tbody.innerHTML = `
       <tr>
         <td colspan="6" class="empty-cell">
-          No matching channels found.
+          No channels found.
         </td>
       </tr>
     `;
+  } else {
+    tbody.innerHTML = filtered.map(channel => {
+      const id = escapeHTML(channel.id);
+      const enabled = isEnabled(channel);
 
-    return;
+      return `
+        <tr>
+          <td>
+            <div class="channel-cell">
+              ${
+                channel.logoUrl
+                  ? `<img
+                      src="${escapeHTML(channel.logoUrl)}"
+                      alt=""
+                      class="channel-logo"
+                      loading="lazy"
+                      onerror="this.style.display='none'"
+                    >`
+                  : ""
+              }
+              <div>
+                <strong>${escapeHTML(channel.name)}</strong>
+                <small>${escapeHTML(channel.shortName || "")}</small>
+              </div>
+            </div>
+          </td>
+
+          <td>${escapeHTML(channel.country)}</td>
+          <td>${escapeHTML(channel.category)}</td>
+
+          <td>
+            <span class="status-badge ${enabled ? "active" : "disabled"}">
+              ${enabled ? "Active" : "Disabled"}
+            </span>
+          </td>
+
+          <td>
+            ${channel.featured ? "Yes" : "No"}
+          </td>
+
+          <td>
+            <div class="table-actions">
+              <button
+                class="secondary-btn small-btn"
+                data-edit-channel="${id}"
+                type="button"
+              >Edit</button>
+
+              <button
+                class="secondary-btn small-btn danger-btn"
+                data-delete-channel="${id}"
+                type="button"
+              >Delete</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
   }
 
-  table.innerHTML = filtered.map(channel => {
-    const isActive =
-      channel.enabled === true &&
-      channel.rightsConfirmed === true;
-
-    return `
-      <tr>
-        <td>${renderChannelName(channel)}</td>
-
-        <td>${escapeHTML(channel.country)}</td>
-
-        <td>${escapeHTML(channel.category)}</td>
-
-        <td>
-          <span class="status ${
-            isActive ? "active" : "disabled"
-          }">
-            ${isActive ? "ACTIVE" : "DISABLED"}
-          </span>
-        </td>
-
-        <td>${channel.featured ? "Yes" : "No"}</td>
-
-        <td>
-          <div class="action-group">
-            <button
-              type="button"
-              class="action-btn"
-              data-action="edit"
-              data-id="${escapeHTML(channel.id)}"
-            >
-              Edit
-            </button>
-
-            <button
-              type="button"
-              class="action-btn delete"
-              data-action="delete"
-              data-id="${escapeHTML(channel.id)}"
-            >
-              Delete
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join("");
-
-  attachImageFallbacks(table);
+  setText(
+    "tableCount",
+    `${filtered.length} of ${channels.length} channels`
+  );
 }
 
 /* =====================================================
    CHANNEL MODAL
 ===================================================== */
 
-function openModal(channel = null) {
-  if (!channelForm || !channelModal) return;
+function openChannelModal(channel = null) {
+  const modal = getElement("channelModal");
+  const form = getElement("channelForm");
 
-  channelForm.reset();
+  if (!modal || !form) return;
 
-  setText("#channelError", "");
+  form.reset();
 
-  $("#channelId").value = "";
+  clearError("channelError");
 
-  $("#channelEnabled").checked = true;
-  $("#channelFeatured").checked = false;
-  $("#rightsConfirmed").checked = false;
+  setText(
+    "modalTitle",
+    channel ? "Edit Channel" : "Add Channel"
+  );
 
-  if (channel) {
-    setText("#modalTitle", "Edit Channel");
+  setText(
+    "saveChannelButton",
+    "Save Channel"
+  );
 
-    $("#channelId").value = channel.id || "";
-    $("#channelName").value = channel.name || "";
-    $("#shortName").value = channel.shortName || "";
-    $("#channelCountry").value = channel.country || "";
-    $("#channelCategory").value = channel.category || "";
-    $("#streamUrl").value = channel.streamUrl || "";
-    $("#logoUrl").value = channel.logo || "";
-    $("#sourceName").value = channel.sourceName || "";
-    $("#sourceUrl").value = channel.sourceUrl || "";
+  getElement("channelId").value = channel?.id || "";
+  getElement("channelName").value = channel?.name || "";
+  getElement("shortName").value = channel?.shortName || "";
+  getElement("channelCountry").value = channel?.country || "";
+  getElement("channelCategory").value = channel?.category || "";
+  getElement("streamUrl").value = channel?.streamUrl || "";
+  getElement("logoUrl").value = channel?.logoUrl || "";
+  getElement("sourceName").value = channel?.sourceName || "";
+  getElement("sourceUrl").value = channel?.sourceUrl || "";
 
-    $("#channelEnabled").checked =
-      channel.enabled === true;
+  getElement("channelEnabled").checked =
+    channel ? isEnabled(channel) : true;
 
-    $("#channelFeatured").checked =
-      channel.featured === true;
+  getElement("channelFeatured").checked =
+    channel?.featured === true;
 
-    $("#rightsConfirmed").checked =
-      channel.rightsConfirmed === true;
+  getElement("rightsConfirmed").checked = false;
 
-  } else {
-    setText("#modalTitle", "Add Channel");
-  }
-
-  channelModal.classList.remove("hidden");
-
-  document.body.style.overflow = "hidden";
-
-  $("#channelName").focus();
+  showElement(modal);
+  document.body.classList.add("modal-open");
 }
 
-function closeModal() {
-  if (!channelModal) return;
-
-  channelModal.classList.add("hidden");
-
-  document.body.style.overflow = "";
-
-  if (channelForm) {
-    channelForm.reset();
-  }
-
-  setText("#channelError", "");
+function closeChannelModal() {
+  hideElement(getElement("channelModal"));
+  document.body.classList.remove("modal-open");
+  clearError("channelError");
 }
 
 /* =====================================================
@@ -820,107 +612,102 @@ function closeModal() {
 
 function getChannelFormData() {
   return {
-    name: $("#channelName").value.trim(),
-    shortName: $("#shortName").value.trim(),
-    country: $("#channelCountry").value.trim(),
-    category: $("#channelCategory").value.trim(),
-    streamUrl: $("#streamUrl").value.trim(),
-    logo: $("#logoUrl").value.trim(),
-    sourceName: $("#sourceName").value.trim(),
-    sourceUrl: $("#sourceUrl").value.trim(),
-    enabled: $("#channelEnabled").checked,
-    featured: $("#channelFeatured").checked,
-    rightsConfirmed: $("#rightsConfirmed").checked
+    name: getElement("channelName").value.trim(),
+    shortName: getElement("shortName").value.trim(),
+    country: getElement("channelCountry").value,
+    category: getElement("channelCategory").value,
+    streamUrl: getElement("streamUrl").value.trim(),
+    logoUrl: getElement("logoUrl").value.trim(),
+    sourceName: getElement("sourceName").value.trim(),
+    sourceUrl: getElement("sourceUrl").value.trim(),
+    enabled: getElement("channelEnabled").checked,
+    featured: getElement("channelFeatured").checked,
+    rightsConfirmed: getElement("rightsConfirmed").checked
   };
 }
-
-function validateChannelForm(data) {
-  if (!data.name || !data.country || !data.category) {
-    return "Please complete all required channel information.";
-  }
-
-  if (!data.streamUrl || !data.sourceUrl || !data.sourceName) {
-    return "Stream URL, source name and source website are required.";
-  }
-
-  if (!safeChannelURL(data.streamUrl)) {
-    return "Stream URL must be a valid HTTPS URL.";
-  }
-
-  if (!safeChannelURL(data.sourceUrl)) {
-    return "Source website must be a valid HTTPS URL.";
-  }
-
-  if (data.logo && !safeURL(data.logo)) {
-    return "Logo URL must be a valid HTTPS URL.";
-  }
-
-  if (!data.rightsConfirmed) {
-    return "Please confirm broadcasting permission.";
-  }
-
-  return null;
-}
-
-/* =====================================================
-   SAVE CHANNEL
-===================================================== */
 
 async function saveChannel(event) {
   event.preventDefault();
 
   if (isSaving) return;
 
-  const data = getChannelFormData();
-  const error = validateChannelForm(data);
+  clearError("channelError");
 
-  if (error) {
-    setText("#channelError", error);
+  const id = getElement("channelId").value.trim();
+  const payload = getChannelFormData();
+
+  if (!payload.rightsConfirmed) {
+    showError(
+      "channelError",
+      "សូមបញ្ជាក់ថាអ្នកមានសិទ្ធិផ្សាយ ឬមានការអនុញ្ញាតពីម្ចាស់មាតិកា។"
+    );
     return;
   }
 
-  const id = $("#channelId").value;
-  const button = $("#saveChannelButton");
+  if (!payload.name || !payload.country || !payload.category) {
+    showError("channelError", "សូមបំពេញព័ត៌មានដែលមានសញ្ញា * ទាំងអស់។");
+    return;
+  }
+
+  if (!payload.streamUrl.startsWith("https://")) {
+    showError("channelError", "Stream URL ត្រូវតែប្រើ HTTPS។");
+    return;
+  }
+
+  if (
+    !payload.sourceUrl.startsWith("https://")
+  ) {
+    showError("channelError", "Source Website URL ត្រូវតែប្រើ HTTPS។");
+    return;
+  }
+
+  const button = getElement("saveChannelButton");
 
   isSaving = true;
-
   setButtonLoading(button, true, "Saving...");
 
-  setText("#channelError", "");
-
   try {
-    if (id) {
-      await apiRequest(
-        "/admin/channels/" + encodeURIComponent(id),
-        {
-          method: "PUT",
-          body: JSON.stringify(data)
-        }
-      );
+    const url = id
+      ? `${API.channels}/${encodeURIComponent(id)}`
+      : API.channels;
 
-      showToast("Channel updated successfully.");
+    const result = await apiRequest(url, {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(payload)
+    });
 
-    } else {
-      await apiRequest("/admin/channels", {
-        method: "POST",
-        body: JSON.stringify(data)
-      });
+    closeChannelModal();
 
-      showToast("Channel added successfully.");
-    }
-
-    closeModal();
+    showToast(
+      result.message ||
+      (id ? "Channel updated successfully." : "Channel added successfully.")
+    );
 
     await loadChannels();
 
   } catch (error) {
-    setText("#channelError", error.message);
-
+    showError("channelError", error.message);
   } finally {
     isSaving = false;
-
     setButtonLoading(button, false);
   }
+}
+
+/* =====================================================
+   EDIT CHANNEL
+===================================================== */
+
+function editChannel(id) {
+  const channel = channels.find(
+    item => String(item.id) === String(id)
+  );
+
+  if (!channel) {
+    showToast("រក Channel នេះមិនឃើញទេ។", "error");
+    return;
+  }
+
+  openChannelModal(channel);
 }
 
 /* =====================================================
@@ -928,27 +715,25 @@ async function saveChannel(event) {
 ===================================================== */
 
 async function deleteChannel(id) {
-  const channel = channels.find(item =>
-    String(item.id) === String(id)
+  const channel = channels.find(
+    item => String(item.id) === String(id)
   );
 
   if (!channel) return;
 
   const confirmed = window.confirm(
-    "Delete channel '" +
-    channel.name +
-    "'?\n\nThis action cannot be undone."
+    `តើអ្នកប្រាកដថាចង់លុប "${channel.name}" មែនទេ?`
   );
 
   if (!confirmed) return;
 
   try {
-    await apiRequest(
-      "/admin/channels/" + encodeURIComponent(id),
+    const result = await apiRequest(
+      `${API.channels}/${encodeURIComponent(id)}`,
       { method: "DELETE" }
     );
 
-    showToast("Channel deleted successfully.");
+    showToast(result.message || "Channel deleted successfully.");
 
     await loadChannels();
 
@@ -961,41 +746,139 @@ async function deleteChannel(id) {
    AUTO DISCOVERY
 ===================================================== */
 
-function renderDiscoveryStats(metadata, candidateCount, pending) {
-  setText(
-    "#metadataChannelCount",
-    metadata === undefined || metadata === null ? "—" : metadata
-  );
+function setDiscoveryMessage(message) {
+  const tbody = getElement("candidateTable");
+  if (!tbody) return;
 
-  setText("#candidateChannelCount", candidateCount);
-  setText("#pendingChannelCount", pending);
+  tbody.innerHTML = `
+    <tr>
+      <td colspan="7" class="empty-cell">
+        ${escapeHTML(message)}
+      </td>
+    </tr>
+  `;
 }
 
-function renderCandidates() {
-  const table = $("#candidateTable");
-
-  if (!table) return;
-
+function renderDiscoverySummary(data = {}) {
   setText(
-    "#candidateCount",
-    candidates.length + " candidates"
+    "metadataChannelCount",
+    data.totalMetadataChannels ?? "—"
   );
 
-  if (!candidates.length) {
-    table.innerHTML = `
-      <tr>
-        <td colspan="7" class="empty-cell">
-          No candidates found. Select a country and discover channels.
-        </td>
-      </tr>
-    `;
+  setText(
+    "candidateChannelCount",
+    data.totalCandidates ?? candidates.length
+  );
 
+  setText(
+    "pendingChannelCount",
+    data.pendingApproval ?? candidates.length
+  );
+
+  setText(
+    "candidateCount",
+    `${candidates.length} candidates`
+  );
+}
+
+async function discoverChannels() {
+  if (isDiscovering) return;
+
+  const country = getElement("discoveryCountry")?.value || "KH";
+  const button = getElement("discoverButton");
+
+  isDiscovering = true;
+  setButtonLoading(button, true, "Discovering...");
+
+  setDiscoveryMessage("Searching public channel directory...");
+
+  try {
+    const url = `${API.discover}?country=${encodeURIComponent(country)}`;
+
+    const result = await apiRequest(url, {
+      method: "GET"
+    });
+
+    candidates = Array.isArray(result.candidates)
+      ? result.candidates
+      : [];
+
+    renderDiscoverySummary(result);
+    renderCandidates();
+
+    showToast(
+      result.message ||
+      `Discovery completed. ${candidates.length} candidates found.`
+    );
+
+  } catch (error) {
+    candidates = [];
+    renderDiscoverySummary();
+    setDiscoveryMessage(error.message);
+    showToast(error.message, "error");
+  } finally {
+    isDiscovering = false;
+    setButtonLoading(button, false);
+  }
+}
+
+/* =====================================================
+   RELOAD DISCOVERY CANDIDATES
+===================================================== */
+
+async function reloadCandidates() {
+  const button = getElement("reloadCandidatesButton");
+
+  setButtonLoading(button, true, "Refreshing...");
+
+  try {
+    const result = await apiRequest(API.candidates, {
+      method: "GET"
+    });
+
+    candidates = Array.isArray(result.candidates)
+      ? result.candidates
+      : [];
+
+    renderDiscoverySummary({
+      totalCandidates: result.total ?? candidates.length,
+      pendingApproval: candidates.length
+    });
+
+    renderCandidates();
+
+    showToast("Candidate list refreshed.");
+
+  } catch (error) {
+    showToast(error.message, "error");
+    setDiscoveryMessage(error.message);
+  } finally {
+    setButtonLoading(button, false);
+  }
+}
+
+/* =====================================================
+   RENDER CANDIDATES
+===================================================== */
+
+function renderCandidates() {
+  const tbody = getElement("candidateTable");
+  if (!tbody) return;
+
+  if (!candidates.length) {
+    setDiscoveryMessage(
+      "No candidates found. Select a country and discover again."
+    );
+    setText("candidateCount", "0 candidates");
     return;
   }
 
-  table.innerHTML = candidates.map(candidate => {
-    const sourceURL = safeURL(candidate.sourceUrl);
-    const streamURL = safeURL(candidate.streamUrl);
+  tbody.innerHTML = candidates.map(candidate => {
+    const id = escapeHTML(candidate.candidateId);
+    const imported = candidate.imported === true;
+
+    const streamUrl = String(candidate.streamUrl || "");
+    const hasStream = /^https:\/\//i.test(streamUrl);
 
     return `
       <tr>
@@ -1004,7 +887,9 @@ function renderCandidates() {
           <small>${escapeHTML(candidate.shortName || "")}</small>
         </td>
 
-        <td>${escapeHTML(candidate.country || candidate.countryCode)}</td>
+        <td>
+          ${escapeHTML(candidate.country || candidate.countryCode || "Unknown")}
+        </td>
 
         <td>${escapeHTML(candidate.category || "General")}</td>
 
@@ -1012,163 +897,52 @@ function renderCandidates() {
 
         <td>
           ${
-            streamURL
-              ? '<span class="status active">AVAILABLE</span>'
-              : '<span class="status disabled">NO STREAM</span>'
+            hasStream
+              ? `<span class="status-badge active">Available</span>`
+              : `<span class="status-badge disabled">No stream</span>`
           }
         </td>
 
         <td>
           ${
-            sourceURL
-              ? `<a href="${escapeHTML(sourceURL)}"
-                   target="_blank"
-                   rel="noopener noreferrer">View Source</a>`
+            candidate.sourceUrl
+              ? `<a href="${escapeHTML(candidate.sourceUrl)}"
+                    target="_blank"
+                    rel="noopener noreferrer">Source ↗</a>`
               : escapeHTML(candidate.sourceName || "Unknown")
           }
         </td>
 
         <td>
-          <button
-            type="button"
-            class="action-btn"
-            data-discovery-action="import"
-            data-id="${escapeHTML(candidate.candidateId)}"
-            ${!streamURL ? "disabled" : ""}
-          >
-            Import
-          </button>
+          ${
+            imported
+              ? `<span class="status-badge disabled">Imported</span>`
+              : `
+                <button
+                  type="button"
+                  class="primary-btn small-btn"
+                  data-import-candidate="${id}"
+                  ${!hasStream ? "disabled" : ""}
+                >
+                  Review & Import
+                </button>
+              `
+          }
         </td>
       </tr>
     `;
   }).join("");
-}
 
-async function loadDiscoveryCandidates() {
-  if (!adminToken) return;
-
-  const table = $("#candidateTable");
-
-  if (table && candidates.length === 0) {
-    table.innerHTML = `
-      <tr>
-        <td colspan="7" class="empty-cell">
-          Loading candidates...
-        </td>
-      </tr>
-    `;
-  }
-
-  try {
-    const result = await apiRequest(
-      "/admin/discover/candidates"
-    );
-
-    candidates = Array.isArray(result.candidates)
-      ? result.candidates
-      : [];
-
-    renderCandidates();
-
-    renderDiscoveryStats(
-      $("#metadataChannelCount")?.textContent === "—"
-        ? null
-        : $("#metadataChannelCount")?.textContent,
-      candidates.length,
-      candidates.filter(item =>
-        item.rightsStatus === "pending"
-      ).length
-    );
-
-  } catch (error) {
-    if (table) {
-      table.innerHTML = `
-        <tr>
-          <td colspan="7" class="empty-cell">
-            ${escapeHTML(error.message)}
-          </td>
-        </tr>
-      `;
-    }
-
-    showToast(error.message, "error");
-  }
-}
-
-async function discoverChannels() {
-  if (isDiscovering || !adminToken) return;
-
-  const button = $("#discoverButton");
-  const country = $("#discoveryCountry")?.value || "KH";
-
-  isDiscovering = true;
-
-  setButtonLoading(button, true, "Discovering...");
-
-  const table = $("#candidateTable");
-
-  if (table) {
-    table.innerHTML = `
-      <tr>
-        <td colspan="7" class="empty-cell">
-          Searching public channel directory...
-        </td>
-      </tr>
-    `;
-  }
-
-  try {
-    const result = await apiRequest(
-      "/admin/discover?country=" + encodeURIComponent(country)
-    );
-
-    candidates = Array.isArray(result.candidates)
-      ? result.candidates
-      : [];
-
-    renderCandidates();
-
-    renderDiscoveryStats(
-      result.totalMetadataChannels ?? "—",
-      result.totalCandidates ?? candidates.length,
-      result.pendingApproval ?? candidates.length
-    );
-
-    showToast(
-      candidates.length
-        ? "Discovery completed. Review the candidates."
-        : "Discovery completed. No candidates found."
-    );
-
-  } catch (error) {
-    if (table) {
-      table.innerHTML = `
-        <tr>
-          <td colspan="7" class="empty-cell">
-            ${escapeHTML(error.message)}
-          </td>
-        </tr>
-      `;
-    }
-
-    showToast(error.message, "error");
-
-  } finally {
-    isDiscovering = false;
-
-    setButtonLoading(button, false);
-  }
+  setText("candidateCount", `${candidates.length} candidates`);
 }
 
 /* =====================================================
-   IMPORT DISCOVERY CANDIDATE
+   IMPORT CANDIDATE
 ===================================================== */
 
 async function importCandidate(candidateId) {
-  if (isImporting || !adminToken) return;
-
-  const candidate = candidates.find(item =>
-    String(item.candidateId) === String(candidateId)
+  const candidate = candidates.find(
+    item => String(item.candidateId) === String(candidateId)
   );
 
   if (!candidate) {
@@ -1176,47 +950,109 @@ async function importCandidate(candidateId) {
     return;
   }
 
-  if (!safeChannelURL(candidate.streamUrl)) {
-    showToast("This candidate does not have a valid HTTPS stream.", "error");
+  if (!candidate.streamUrl || !candidate.streamUrl.startsWith("https://")) {
+    showToast("Candidate មិនមាន HTTPS Stream URL ត្រឹមត្រូវទេ។", "error");
     return;
   }
 
   const confirmed = window.confirm(
-    "Import " + candidate.name + "?\n\n" +
-    "IMPORTANT:\n" +
-    "Confirm that you have verified the broadcasting rights " +
-    "or have permission from the broadcaster.\n\n" +
-    "The imported channel will remain DISABLED until reviewed."
+    `Import "${candidate.name}"?\n\n` +
+    `Country: ${candidate.country || candidate.countryCode || "Unknown"}\n` +
+    `Source: ${candidate.sourceName || "Unknown"}\n\n` +
+    `សូមបញ្ជាក់ថាអ្នកបានពិនិត្យ និងមានសិទ្ធិផ្សាយ Stream នេះ។\n\n` +
+    `Channel ដែល Import នឹងនៅ Disabled រហូតដល់អ្នកពិនិត្យ និងបើកដោយខ្លួនឯង។`
   );
 
   if (!confirmed) return;
 
-  isImporting = true;
-
   try {
-    await apiRequest("/admin/discover/import", {
+    const result = await apiRequest(API.importCandidate, {
       method: "POST",
       body: JSON.stringify({
-        candidateId: candidateId,
+        candidateId: String(candidateId),
         rightsConfirmed: true
       })
     });
 
     showToast(
-      "Channel imported. It remains disabled until reviewed."
+      result.message ||
+      "Candidate imported. It remains disabled pending review."
     );
 
     await Promise.all([
-      loadChannels(),
-      loadDiscoveryCandidates()
+      reloadCandidates(),
+      loadChannels()
     ]);
 
   } catch (error) {
     showToast(error.message, "error");
-
-  } finally {
-    isImporting = false;
   }
+}
+
+/* =====================================================
+   VIEW NAVIGATION
+===================================================== */
+
+const VIEW_CONFIG = {
+  overview: {
+    title: "Overview",
+    element: "overviewView"
+  },
+  channels: {
+    title: "Channels",
+    element: "channelsView"
+  },
+  discovery: {
+    title: "Auto Discovery",
+    element: "discoveryView"
+  }
+};
+
+function setView(viewName) {
+  const config = VIEW_CONFIG[viewName] || VIEW_CONFIG.overview;
+
+  currentView = viewName in VIEW_CONFIG ? viewName : "overview";
+
+  $$(".view").forEach(view => {
+    view.classList.remove("active");
+  });
+
+  const target = getElement(config.element);
+
+  if (target) {
+    target.classList.add("active");
+  }
+
+  $$(".nav-item").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.view === currentView
+    );
+  });
+
+  setText("pageHeading", config.title);
+
+  const sidebar = getElement("sidebar");
+  if (sidebar) sidebar.classList.remove("open");
+
+  if (currentView === "channels") {
+    renderChannelTable();
+  }
+
+  if (currentView === "discovery" && candidates.length === 0) {
+    reloadCandidates();
+  }
+}
+
+/* =====================================================
+   MOBILE SIDEBAR
+===================================================== */
+
+function toggleMobileMenu() {
+  const sidebar = getElement("sidebar");
+  if (!sidebar) return;
+
+  sidebar.classList.toggle("open");
 }
 
 /* =====================================================
@@ -1224,146 +1060,145 @@ async function importCandidate(candidateId) {
 ===================================================== */
 
 function bindEvents() {
-
-  /* LOGIN */
-
-  loginForm?.addEventListener("submit", event => {
-    event.preventDefault();
-
-    login($("#password").value);
-  });
-
-  /* LOGOUT */
-
-  $("#logoutButton")?.addEventListener("click", () => {
-    logout();
-  });
-
-  /* NAVIGATION */
-
-  document.querySelectorAll(".nav-item").forEach(button => {
-    button.addEventListener("click", () => {
-      showView(button.dataset.view);
-
-      if (button.dataset.view === "discovery") {
-        loadDiscoveryCandidates();
-      }
-    });
-  });
-
-  document.querySelectorAll("[data-open-channels]").forEach(button => {
-    button.addEventListener("click", () => {
-      showView("channels");
-    });
-  });
-
-  /* MOBILE */
-
-  $("#mobileMenu")?.addEventListener("click", () => {
-    $("#sidebar")?.classList.toggle("open");
-  });
-
-  /* CHANNELS */
-
-  $("#addChannelButton")?.addEventListener("click", () => {
-    openModal();
-  });
-
-  $("#refreshButton")?.addEventListener("click", () => {
-    loadChannels();
-  });
-
-  $("#channelSearch")?.addEventListener("input", renderChannelTable);
-
-  $("#countryFilter")?.addEventListener("change", renderChannelTable);
-
-  $("#statusFilter")?.addEventListener("change", renderChannelTable);
-
-  /* CHANNEL TABLE ACTIONS */
-
-  $("#channelTable")?.addEventListener("click", event => {
-    const button = event.target.closest("button[data-action]");
-
-    if (!button) return;
-
-    const id = button.dataset.id;
-
-    if (button.dataset.action === "edit") {
-      const channel = channels.find(item =>
-        String(item.id) === String(id)
-      );
-
-      if (channel) openModal(channel);
-    }
-
-    if (button.dataset.action === "delete") {
-      deleteChannel(id);
-    }
-  });
-
-  /* DISCOVERY */
-
-  $("#discoverButton")?.addEventListener("click", discoverChannels);
-
-  $("#reloadCandidatesButton")?.addEventListener(
-    "click",
-    loadDiscoveryCandidates
+  getElement("loginForm")?.addEventListener(
+    "submit",
+    handleLogin
   );
 
-  $("#candidateTable")?.addEventListener("click", event => {
-    const button = event.target.closest(
-      "button[data-discovery-action='import']"
-    );
+  getElement("logoutButton")?.addEventListener(
+    "click",
+    () => logout(true)
+  );
 
-    if (!button || button.disabled) return;
+  getElement("mobileMenu")?.addEventListener(
+    "click",
+    toggleMobileMenu
+  );
 
-    importCandidate(button.dataset.id);
+  $$(".nav-item").forEach(button => {
+    button.addEventListener("click", () => {
+      setView(button.dataset.view);
+    });
   });
 
-  /* MODAL */
-
-  $("#closeModal")?.addEventListener("click", closeModal);
-
-  $("#cancelModal")?.addEventListener("click", closeModal);
-
-  document.querySelectorAll("[data-close-modal]").forEach(element => {
-    element.addEventListener("click", closeModal);
+  $$("[data-open-channels]").forEach(button => {
+    button.addEventListener("click", () => {
+      setView("channels");
+    });
   });
 
-  channelForm?.addEventListener("submit", saveChannel);
+  getElement("addChannelButton")?.addEventListener(
+    "click",
+    () => openChannelModal()
+  );
 
-  /* KEYBOARD */
+  getElement("refreshButton")?.addEventListener(
+    "click",
+    loadChannels
+  );
+
+  getElement("channelSearch")?.addEventListener(
+    "input",
+    renderChannelTable
+  );
+
+  getElement("countryFilter")?.addEventListener(
+    "change",
+    renderChannelTable
+  );
+
+  getElement("statusFilter")?.addEventListener(
+    "change",
+    renderChannelTable
+  );
+
+  getElement("channelForm")?.addEventListener(
+    "submit",
+    saveChannel
+  );
+
+  getElement("closeModal")?.addEventListener(
+    "click",
+    closeChannelModal
+  );
+
+  getElement("cancelModal")?.addEventListener(
+    "click",
+    closeChannelModal
+  );
+
+  $$("[data-close-modal]").forEach(element => {
+    element.addEventListener("click", closeChannelModal);
+  });
+
+  getElement("discoverButton")?.addEventListener(
+    "click",
+    discoverChannels
+  );
+
+  getElement("reloadCandidatesButton")?.addEventListener(
+    "click",
+    reloadCandidates
+  );
+
+  getElement("channelTable")?.addEventListener(
+    "click",
+    event => {
+      const editButton = event.target.closest("[data-edit-channel]");
+      const deleteButton = event.target.closest("[data-delete-channel]");
+
+      if (editButton) {
+        editChannel(editButton.dataset.editChannel);
+      }
+
+      if (deleteButton) {
+        deleteChannel(deleteButton.dataset.deleteChannel);
+      }
+    }
+  );
+
+  getElement("candidateTable")?.addEventListener(
+    "click",
+    event => {
+      const button = event.target.closest("[data-import-candidate]");
+
+      if (button) {
+        importCandidate(button.dataset.importCandidate);
+      }
+    }
+  );
 
   document.addEventListener("keydown", event => {
-    if (
-      event.key === "Escape" &&
-      channelModal &&
-      !channelModal.classList.contains("hidden")
-    ) {
-      closeModal();
-    }
+    if (event.key === "Escape") {
+      closeChannelModal();
 
-    if (
-      event.key === "Escape" &&
-      $("#sidebar")?.classList.contains("open")
-    ) {
-      closeSidebar();
+      getElement("sidebar")?.classList.remove("open");
     }
   });
 }
 
 /* =====================================================
-   INITIALIZATION
+   APPLICATION START
 ===================================================== */
 
-async function initializeAdmin() {
+async function startAdminApp() {
   bindEvents();
 
-  if (adminToken) {
-    await verifySession();
-  } else {
+  if (!adminToken) {
     showLogin();
+    return;
   }
+
+  showDashboard();
+
+  const validSession = await verifySession();
+
+  if (!validSession) {
+    showLogin();
+    return;
+  }
+
+  await initializeDashboard();
 }
 
-initializeAdmin();
+document.addEventListener("DOMContentLoaded", startAdminApp);
