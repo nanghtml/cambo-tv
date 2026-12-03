@@ -2,11 +2,13 @@
 /* =====================================================
    CAMBO TV
    MAIN APPLICATION
-   Version: 2.1.0
+   Version: 2.2.0
 
    Features:
    - Cloudflare Worker API
-   - HLS / Native Video Player
+   - HLS.js / Native HLS Player
+   - YouTube Live Embed Player
+   - Native MP4 Player
    - Country Filtering
    - Search Channels
    - Favorites
@@ -29,7 +31,7 @@
 
 const APP_CONFIG = {
   name: "CAMBO TV",
-  version: "2.1.0",
+  version: "2.2.0",
   apiBase: "https://cambo-tv.nang143143.workers.dev/api",
   storageKey: "cambo_tv_favorites",
   languageKey: "cambo_tv_language",
@@ -327,6 +329,8 @@ let currentLanguage = loadLanguage();
 let showAllChannels = false;
 
 let hlsInstance = null;
+let youtubeFrame = null;
+
 let apiLoading = false;
 let apiHasLoaded = false;
 
@@ -497,6 +501,99 @@ function setIcon(element, iconName, active = false) {
   element.classList.toggle("active", active);
 }
 
+/* =====================================================
+   YOUTUBE URL DETECTION
+===================================================== */
+
+function getYouTubeVideoId(value) {
+  const safeUrl = validHttpsUrl(value);
+
+  if (!safeUrl) return "";
+
+  try {
+    const url = new URL(safeUrl);
+    const host = url.hostname.toLowerCase();
+
+    const allowedHosts = [
+      "youtube.com",
+      "www.youtube.com",
+      "m.youtube.com",
+      "youtube-nocookie.com",
+      "www.youtube-nocookie.com",
+      "youtu.be",
+      "www.youtu.be"
+    ];
+
+    if (!allowedHosts.includes(host)) {
+      return "";
+    }
+
+    let videoId = "";
+
+    if (host.includes("youtu.be")) {
+      videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+
+    } else if (
+      url.pathname === "/watch" ||
+      url.pathname === "/watch/"
+    ) {
+      videoId = url.searchParams.get("v") || "";
+
+    } else {
+      const segments = url.pathname.split("/").filter(Boolean);
+
+      if (
+        segments.length >= 2 &&
+        ["embed", "live", "v", "shorts"].includes(segments[0])
+      ) {
+        videoId = segments[1];
+      }
+    }
+
+    // YouTube video IDs contain 11 valid characters.
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+      return "";
+    }
+
+    return videoId;
+
+  } catch {
+    return "";
+  }
+}
+
+function isYouTubeUrl(value) {
+  if (!validHttpsUrl(value)) return false;
+
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+
+    return [
+      "youtube.com",
+      "www.youtube.com",
+      "m.youtube.com",
+      "youtube-nocookie.com",
+      "www.youtube-nocookie.com",
+      "youtu.be",
+      "www.youtu.be"
+    ].includes(host);
+  } catch {
+    return false;
+  }
+}
+
+function createYouTubeEmbedUrl(videoId) {
+  return (
+    "https://www.youtube-nocookie.com/embed/" +
+    encodeURIComponent(videoId) +
+    "?autoplay=1&playsinline=1&rel=0"
+  );
+}
+
+/* =====================================================
+   NORMALIZE CHANNEL
+===================================================== */
+
 function normalizeChannel(channel) {
   return {
     id: String(channel.id),
@@ -589,17 +686,14 @@ async function fetchChannels() {
       })
       .map(normalizeChannel);
 
-    // Update channel data only after a valid API response.
     channels = receivedChannels;
 
-    // Remove favorites for channels that no longer exist.
     favorites = favorites.filter(id =>
       channels.some(channel => channel.id === id)
     );
 
     saveFavorites();
 
-    // Clear selected channel if it was removed.
     if (
       currentChannel &&
       !channels.some(channel => channel.id === currentChannel.id)
@@ -607,6 +701,7 @@ async function fetchChannels() {
       currentChannel = null;
       destroyPlayer();
       resetPlayerInformation();
+
     } else if (currentChannel) {
       currentChannel = getChannelById(currentChannel.id);
     }
@@ -624,7 +719,6 @@ async function fetchChannels() {
   } catch (error) {
     console.error("CAMBO TV API error:", error);
 
-    // Keep previously loaded channels if the network fails.
     if (channels.length > 0) {
       renderChannels();
       showToast(t("networkError"));
@@ -938,11 +1032,18 @@ function updatePlayerFavorite() {
 }
 
 /* =====================================================
-   VIDEO PLAYER
+   PLAYER LIFECYCLE
 ===================================================== */
 
+function destroyYouTubePlayer() {
+  if (youtubeFrame) {
+    youtubeFrame.src = "about:blank";
+    youtubeFrame.remove();
+    youtubeFrame = null;
+  }
+}
+
 function destroyPlayer() {
-  // Invalidate callbacks from previous playback requests.
   playerRequestId++;
 
   if (hlsInstance) {
@@ -955,6 +1056,8 @@ function destroyPlayer() {
     hlsInstance = null;
   }
 
+  destroyYouTubePlayer();
+
   const video = elements.videoPlayer;
 
   if (video) {
@@ -965,9 +1068,16 @@ function destroyPlayer() {
       video.removeChild(video.firstChild);
     }
 
+    video.hidden = false;
+    video.style.display = "";
+
     video.load();
   }
 }
+
+/* =====================================================
+   PLAYER UI
+===================================================== */
 
 function showPlayerPlaceholder(message = "") {
   elements.playerPlaceholder?.classList.remove("hidden");
@@ -982,6 +1092,11 @@ function showPlayerPlaceholder(message = "") {
   }
 }
 
+function hidePlayerPlaceholder() {
+  elements.playerPlaceholder?.classList.add("hidden");
+  elements.playerError?.classList.add("hidden");
+}
+
 function showPlayerError(message) {
   elements.playerPlaceholder?.classList.add("hidden");
   elements.playerError?.classList.remove("hidden");
@@ -990,6 +1105,78 @@ function showPlayerError(message) {
     elements.playerErrorText.textContent = message;
   }
 }
+
+/* =====================================================
+   YOUTUBE PLAYER
+===================================================== */
+
+function startYouTubePlayer(videoId, requestId) {
+  const video = elements.videoPlayer;
+
+  if (!video) return;
+
+  if (!videoId) {
+    showPlayerError(t("streamUnavailable"));
+    return;
+  }
+
+  const wrapper = video.parentElement;
+
+  if (!wrapper) {
+    showPlayerError(t("streamError"));
+    return;
+  }
+
+  // Hide native video while YouTube is active.
+  video.pause();
+  video.hidden = true;
+  video.style.display = "none";
+
+  const frame = document.createElement("iframe");
+
+  frame.className = "youtube-player-frame";
+  frame.title = currentChannel?.name || "CAMBO TV YouTube Player";
+
+  frame.src = createYouTubeEmbedUrl(videoId);
+
+  frame.allow =
+    "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = "strict-origin-when-cross-origin";
+
+  frame.loading = "eager";
+
+  // Make the iframe fill the existing video area.
+  frame.style.display = "block";
+  frame.style.width = "100%";
+  frame.style.height = "100%";
+  frame.style.minHeight = "100%";
+  frame.style.border = "0";
+  frame.style.position = "absolute";
+  frame.style.inset = "0";
+  frame.style.background = "#000";
+
+  const wrapperPosition = window.getComputedStyle(wrapper).position;
+
+  if (wrapperPosition === "static") {
+    wrapper.style.position = "relative";
+  }
+
+  youtubeFrame = frame;
+
+  frame.addEventListener("load", () => {
+    if (requestId !== playerRequestId) return;
+
+    hidePlayerPlaceholder();
+  }, { once: true });
+
+  wrapper.appendChild(frame);
+}
+
+/* =====================================================
+   VIDEO PLAYER
+===================================================== */
 
 async function startVideo(url) {
   const video = elements.videoPlayer;
@@ -1011,6 +1198,23 @@ async function startVideo(url) {
 
   const isCurrentRequest = () =>
     requestId === playerRequestId;
+
+  // YouTube Live / YouTube video URL.
+  if (isYouTubeUrl(safeUrl)) {
+    const videoId = getYouTubeVideoId(safeUrl);
+
+    if (!videoId) {
+      showPlayerError(t("streamUnavailable"));
+      return;
+    }
+
+    startYouTubePlayer(videoId, requestId);
+    return;
+  }
+
+  // Native video is visible for HLS / MP4.
+  video.hidden = false;
+  video.style.display = "";
 
   const isHLS = /\.m3u8($|[?#])/i.test(safeUrl);
 
@@ -1035,7 +1239,7 @@ async function startVideo(url) {
         () => {
           if (!isCurrentRequest()) return;
 
-          elements.playerPlaceholder?.classList.add("hidden");
+          hidePlayerPlaceholder();
 
           video.play().catch(error => {
             console.info(
@@ -1078,7 +1282,7 @@ async function startVideo(url) {
       () => {
         if (!isCurrentRequest()) return;
 
-        elements.playerPlaceholder?.classList.add("hidden");
+        hidePlayerPlaceholder();
 
         video.play().catch(error => {
           console.info(
@@ -1380,13 +1584,11 @@ function setupNavigation() {
 
 function openSidebar() {
   elements.sidebar?.classList.add("open");
-
   document.body.classList.add("sidebar-open");
 }
 
 function closeSidebar() {
   elements.sidebar?.classList.remove("open");
-
   document.body.classList.remove("sidebar-open");
 }
 
@@ -1401,10 +1603,11 @@ function setupSidebar() {
     closeSidebar
   );
 
-  document.querySelector(".sidebar-overlay")?.addEventListener(
-    "click",
-    closeSidebar
-  );
+  const overlay =
+    document.getElementById("sidebarOverlay") ||
+    document.querySelector(".sidebar-overlay");
+
+  overlay?.addEventListener("click", closeSidebar);
 
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
@@ -1484,7 +1687,6 @@ function updateLanguage() {
       currentLanguage === "km" ? "KM" : "EN";
   }
 
-  // Update elements that use optional translation attributes.
   document.querySelectorAll("[data-i18n]").forEach(element => {
     const key = element.dataset.i18n;
 
@@ -1682,8 +1884,7 @@ function showToast(message) {
 
 function setupVideoEvents() {
   elements.videoPlayer?.addEventListener("playing", () => {
-    elements.playerPlaceholder?.classList.add("hidden");
-    elements.playerError?.classList.add("hidden");
+    hidePlayerPlaceholder();
   });
 
   elements.videoPlayer?.addEventListener("waiting", () => {
