@@ -2,12 +2,12 @@
 /* =====================================================
    CAMBO TV
    MAIN APPLICATION
-   Version: 2.2.0
+   Version: 2.3.0
 
    Features:
    - Cloudflare Worker API
    - HLS.js / Native HLS Player
-   - YouTube Live Embed Player
+   - YouTube Live / Video Player
    - Native MP4 Player
    - Country Filtering
    - Search Channels
@@ -15,12 +15,10 @@
    - English / Khmer
    - Responsive Navigation
    - SVG Icons only
-   - Improved API error handling
+   - Improved API handling
    - Improved player lifecycle
 
-   IMPORTANT:
-   Only display channels enabled by the API.
-   Use authorized public broadcast streams only.
+   Public API is responsible for filtering approved channels.
 ===================================================== */
 
 "use strict";
@@ -31,7 +29,7 @@
 
 const APP_CONFIG = {
   name: "CAMBO TV",
-  version: "2.2.0",
+  version: "2.3.0",
   apiBase: "https://cambo-tv.nang143143.workers.dev/api",
   storageKey: "cambo_tv_favorites",
   languageKey: "cambo_tv_language",
@@ -44,41 +42,13 @@ const APP_CONFIG = {
 ===================================================== */
 
 const countries = {
-  Cambodia: {
-    name: "Cambodia",
-    km: "កម្ពុជា",
-    code: "KH"
-  },
-  Thailand: {
-    name: "Thailand",
-    km: "ថៃ",
-    code: "TH"
-  },
-  Vietnam: {
-    name: "Vietnam",
-    km: "វៀតណាម",
-    code: "VN"
-  },
-  Laos: {
-    name: "Laos",
-    km: "ឡាវ",
-    code: "LA"
-  },
-  USA: {
-    name: "United States",
-    km: "សហរដ្ឋអាមេរិក",
-    code: "US"
-  },
-  Japan: {
-    name: "Japan",
-    km: "ជប៉ុន",
-    code: "JP"
-  },
-  Korea: {
-    name: "South Korea",
-    km: "កូរ៉េខាងត្បូង",
-    code: "KR"
-  }
+  Cambodia: { name: "Cambodia", km: "កម្ពុជា", code: "KH" },
+  Thailand: { name: "Thailand", km: "ថៃ", code: "TH" },
+  Vietnam: { name: "Vietnam", km: "វៀតណាម", code: "VN" },
+  Laos: { name: "Laos", km: "ឡាវ", code: "LA" },
+  USA: { name: "United States", km: "សហរដ្ឋអាមេរិក", code: "US" },
+  Japan: { name: "Japan", km: "ជប៉ុន", code: "JP" },
+  Korea: { name: "South Korea", km: "កូរ៉េខាងត្បូង", code: "KR" }
 };
 
 /* =====================================================
@@ -87,88 +57,61 @@ const countries = {
 
 const ICONS = {
   heart: `
-    <svg viewBox="0 0 24 24"
-         fill="none"
-         stroke="currentColor"
-         stroke-width="1.8"
-         stroke-linecap="round"
-         stroke-linejoin="round"
-         aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round"
+      aria-hidden="true">
       <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>
     </svg>
   `,
-
   play: `
-    <svg viewBox="0 0 24 24"
-         fill="none"
-         stroke="currentColor"
-         stroke-width="1.8"
-         stroke-linecap="round"
-         stroke-linejoin="round"
-         aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round"
+      aria-hidden="true">
       <path d="m8 5 12 7-12 7V5Z"/>
     </svg>
   `,
-
   globe: `
-    <svg viewBox="0 0 24 24"
-         fill="none"
-         stroke="currentColor"
-         stroke-width="1.8"
-         stroke-linecap="round"
-         stroke-linejoin="round"
-         aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round"
+      aria-hidden="true">
       <circle cx="12" cy="12" r="10"/>
       <path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>
     </svg>
   `,
-
   search: `
-    <svg viewBox="0 0 24 24"
-         fill="none"
-         stroke="currentColor"
-         stroke-width="1.8"
-         stroke-linecap="round"
-         stroke-linejoin="round"
-         aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round"
+      aria-hidden="true">
       <circle cx="11" cy="11" r="7"/>
       <path d="m16 16 5 5"/>
     </svg>
   `,
-
   tv: `
-    <svg viewBox="0 0 24 24"
-         fill="none"
-         stroke="currentColor"
-         stroke-width="1.8"
-         stroke-linecap="round"
-         stroke-linejoin="round"
-         aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round"
+      aria-hidden="true">
       <rect x="3" y="5" width="18" height="14" rx="2"/>
       <path d="m8 2 4 3 4-3M8 22h8"/>
     </svg>
   `,
-
   close: `
-    <svg viewBox="0 0 24 24"
-         fill="none"
-         stroke="currentColor"
-         stroke-width="1.8"
-         stroke-linecap="round"
-         stroke-linejoin="round"
-         aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round"
+      aria-hidden="true">
       <path d="m18 6-12 12M6 6l12 12"/>
     </svg>
   `,
-
   refresh: `
-    <svg viewBox="0 0 24 24"
-         fill="none"
-         stroke="currentColor"
-         stroke-width="1.8"
-         stroke-linecap="round"
-         stroke-linejoin="round"
-         aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round"
+      aria-hidden="true">
       <path d="M20 7v5h-5M4 17v-5h5"/>
       <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/>
     </svg>
@@ -187,60 +130,38 @@ const translations = {
     favorites: "My Favorites",
     discover: "Discover Television",
     heroTitle: "Watch The World",
-
     totalChannels: "Total Channels",
     totalCountries: "Countries",
     totalFavorites: "Favorites",
-
     popular: "Popular Channels",
     allChannels: "All Channels",
     favoriteChannels: "My Favorite Channels",
-
     noChannels: "No Channels Available",
-    noChannelsDescription:
-      "Channels will appear here after they are added through the Admin Dashboard.",
-
+    noChannelsDescription: "Channels will appear here after they are added through the Admin Dashboard.",
     noSearchResults: "No Channels Found",
-    noSearchDescription:
-      "Try searching for another channel.",
-
+    noSearchDescription: "Try searching for another channel.",
     noFavorites: "No Favorite Channels",
-    noFavoritesDescription:
-      "Add channels to your favorites.",
-
+    noFavoritesDescription: "Add channels to your favorites.",
     selectChannel: "No Channel Selected",
     chooseChannel: "Choose a channel",
-
     loading: "Loading channels...",
     loadingStream: "Loading stream...",
-
-    streamUnavailable:
-      "Stream is not configured or available.",
-
-    streamError:
-      "Unable to play this channel. Please try again.",
-
-    networkError:
-      "Unable to connect to CAMBO TV server.",
-
+    streamUnavailable: "Stream is not configured or available.",
+    streamError: "Unable to play this channel. Please try again.",
+    networkError: "Unable to connect to CAMBO TV server.",
     tryAgain: "Try Again",
     livePlayer: "LIVE PLAYER",
-
     search: "Search channels...",
     explore: "Explore Channels",
-
     watch: "WATCH",
     saved: "SAVED",
     channel: "CHANNEL",
     free: "FREE",
     retry: "Retry",
-
     allCountries: "All Countries",
     refresh: "Refresh",
-
     addedFavorite: "Added to Favorites",
     removedFavorite: "Removed from Favorites",
-
     unknownCountry: "Unknown",
     removeFavorite: "Remove from favorites",
     addFavorite: "Add to favorites"
@@ -253,60 +174,38 @@ const translations = {
     favorites: "ប៉ុស្តិ៍ដែលចូលចិត្ត",
     discover: "ស្វែងរកទូរទស្សន៍",
     heroTitle: "មើលទូរទស្សន៍ជុំវិញពិភពលោក",
-
     totalChannels: "ប៉ុស្តិ៍សរុប",
     totalCountries: "ប្រទេស",
     totalFavorites: "ប៉ុស្តិ៍ចូលចិត្ត",
-
     popular: "ប៉ុស្តិ៍ពេញនិយម",
     allChannels: "ប៉ុស្តិ៍ទាំងអស់",
     favoriteChannels: "ប៉ុស្តិ៍ដែលខ្ញុំចូលចិត្ត",
-
     noChannels: "មិនទាន់មានប៉ុស្តិ៍ទេ",
-    noChannelsDescription:
-      "ប៉ុស្តិ៍នឹងបង្ហាញនៅទីនេះ បន្ទាប់ពីបន្ថែមតាម Admin Dashboard។",
-
+    noChannelsDescription: "ប៉ុស្តិ៍នឹងបង្ហាញនៅទីនេះ បន្ទាប់ពីបន្ថែមតាម Admin Dashboard។",
     noSearchResults: "រកមិនឃើញប៉ុស្តិ៍ទេ",
-    noSearchDescription:
-      "សូមសាកល្បងស្វែងរកឈ្មោះផ្សេង។",
-
+    noSearchDescription: "សូមសាកល្បងស្វែងរកឈ្មោះផ្សេង។",
     noFavorites: "មិនទាន់មានប៉ុស្តិ៍ចូលចិត្តទេ",
-    noFavoritesDescription:
-      "សូមបន្ថែមប៉ុស្តិ៍ទៅក្នុង Favorite។",
-
+    noFavoritesDescription: "សូមបន្ថែមប៉ុស្តិ៍ទៅក្នុង Favorite។",
     selectChannel: "មិនទាន់ជ្រើសរើសប៉ុស្តិ៍ទេ",
     chooseChannel: "សូមជ្រើសរើសប៉ុស្តិ៍",
-
     loading: "កំពុងផ្ទុកប៉ុស្តិ៍...",
     loadingStream: "កំពុងផ្ទុកការផ្សាយ...",
-
-    streamUnavailable:
-      "មិនទាន់មានប្រភពផ្សាយ ឬប្រភពមិនអាចប្រើបានទេ។",
-
-    streamError:
-      "មិនអាចចាក់ប៉ុស្តិ៍នេះបានទេ។ សូមព្យាយាមម្ដងទៀត។",
-
-    networkError:
-      "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេ CAMBO TV បានទេ។",
-
+    streamUnavailable: "មិនទាន់មានប្រភពផ្សាយ ឬប្រភពមិនអាចប្រើបានទេ។",
+    streamError: "មិនអាចចាក់ប៉ុស្តិ៍នេះបានទេ។ សូមព្យាយាមម្ដងទៀត។",
+    networkError: "មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេ CAMBO TV បានទេ។",
     tryAgain: "ព្យាយាមម្ដងទៀត",
     livePlayer: "កម្មវិធីចាក់ LIVE",
-
     search: "ស្វែងរកប៉ុស្តិ៍...",
     explore: "ស្វែងរកប៉ុស្តិ៍",
-
     watch: "មើល",
     saved: "បានរក្សាទុក",
     channel: "ប៉ុស្តិ៍",
     free: "ឥតគិតថ្លៃ",
     retry: "ព្យាយាមម្ដងទៀត",
-
     allCountries: "គ្រប់ប្រទេស",
     refresh: "ផ្ទុកឡើងវិញ",
-
     addedFavorite: "បានបន្ថែមទៅ Favorite",
     removedFavorite: "បានដកចេញពី Favorite",
-
     unknownCountry: "មិនស្គាល់",
     removeFavorite: "ដកចេញពី Favorite",
     addFavorite: "បន្ថែមទៅ Favorite"
@@ -332,8 +231,6 @@ let hlsInstance = null;
 let youtubeFrame = null;
 
 let apiLoading = false;
-let apiHasLoaded = false;
-
 let playerRequestId = 0;
 let apiRequestController = null;
 let toastTimer = null;
@@ -391,9 +288,7 @@ function loadFavorites() {
     const parsed = saved ? JSON.parse(saved) : [];
 
     return Array.isArray(parsed)
-      ? [...new Set(
-          parsed.filter(id => typeof id === "string")
-        )]
+      ? [...new Set(parsed.filter(id => typeof id === "string"))]
       : [];
   } catch (error) {
     console.warn("Unable to read favorites:", error);
@@ -427,11 +322,9 @@ function loadLanguage() {
 ===================================================== */
 
 function t(key) {
-  return (
-    translations[currentLanguage]?.[key] ||
+  return translations[currentLanguage]?.[key] ||
     translations.en[key] ||
-    key
-  );
+    key;
 }
 
 function escapeHTML(value) {
@@ -462,32 +355,18 @@ function getCountryInfo(country) {
 
 function countryLabel(country) {
   const info = getCountryInfo(country);
-
-  return currentLanguage === "km"
-    ? info.km
-    : info.name;
+  return currentLanguage === "km" ? info.km : info.name;
 }
 
 function validHttpsUrl(value) {
-  if (typeof value !== "string" || !value.trim()) {
-    return "";
-  }
+  if (typeof value !== "string" || !value.trim()) return "";
 
   try {
     const url = new URL(value.trim());
-
-    if (url.protocol !== "https:") {
-      return "";
-    }
-
-    return url.href;
+    return url.protocol === "https:" ? url.href : "";
   } catch {
     return "";
   }
-}
-
-function isValidStreamUrl(value) {
-  return Boolean(validHttpsUrl(value));
 }
 
 function safeImageUrl(value) {
@@ -503,11 +382,24 @@ function setIcon(element, iconName, active = false) {
 
 /* =====================================================
    YOUTUBE URL DETECTION
+
+   Supports:
+   - Standard YouTube video URLs
+   - youtu.be video URLs
+   - /embed/VIDEO_ID
+   - /live/VIDEO_ID
+   - /embed/live_stream?channel=CHANNEL_ID
+   - TVK channel live page
+
+   A channel live page needs its YouTube channel ID.
 ===================================================== */
+
+const YOUTUBE_CHANNELS = {
+  "tvkcambodia": "UCupDvu26QCG36ORfsCXRq6A"
+};
 
 function getYouTubeVideoId(value) {
   const safeUrl = validHttpsUrl(value);
-
   if (!safeUrl) return "";
 
   try {
@@ -524,21 +416,42 @@ function getYouTubeVideoId(value) {
       "www.youtu.be"
     ];
 
-    if (!allowedHosts.includes(host)) {
-      return "";
+    if (!allowedHosts.includes(host)) return "";
+
+    /* Direct channel live stream embed URL */
+    if (url.pathname === "/embed/live_stream") {
+      const channelId = url.searchParams.get("channel") || "";
+
+      return /^UC[a-zA-Z0-9_-]{22}$/.test(channelId)
+        ? `live:${channelId}`
+        : "";
+    }
+
+    /* YouTube channel live page, e.g. /@tvkcambodia/live */
+    const handleMatch = url.pathname.match(/^\/@([^/]+)\/live\/?$/i);
+
+    if (handleMatch) {
+      const handle = handleMatch[1].toLowerCase();
+      const channelId = YOUTUBE_CHANNELS[handle];
+
+      return channelId ? `live:${channelId}` : "";
+    }
+
+    /* YouTube channel ID live page */
+    const channelLiveMatch = url.pathname.match(
+      /^\/channel\/(UC[a-zA-Z0-9_-]{22})\/live\/?$/i
+    );
+
+    if (channelLiveMatch) {
+      return `live:${channelLiveMatch[1]}`;
     }
 
     let videoId = "";
 
     if (host.includes("youtu.be")) {
       videoId = url.pathname.split("/").filter(Boolean)[0] || "";
-
-    } else if (
-      url.pathname === "/watch" ||
-      url.pathname === "/watch/"
-    ) {
+    } else if (url.pathname === "/watch" || url.pathname === "/watch/") {
       videoId = url.searchParams.get("v") || "";
-
     } else {
       const segments = url.pathname.split("/").filter(Boolean);
 
@@ -550,14 +463,10 @@ function getYouTubeVideoId(value) {
       }
     }
 
-    // YouTube video IDs contain 11 valid characters.
-    if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-      return "";
-    }
+    return /^[a-zA-Z0-9_-]{11}$/.test(videoId) ? videoId : "";
 
-    return videoId;
-
-  } catch {
+  } catch (error) {
+    console.warn("YouTube URL parsing failed:", error);
     return "";
   }
 }
@@ -583,6 +492,16 @@ function isYouTubeUrl(value) {
 }
 
 function createYouTubeEmbedUrl(videoId) {
+  if (videoId.startsWith("live:")) {
+    const channelId = videoId.slice(5);
+
+    return (
+      "https://www.youtube.com/embed/live_stream" +
+      "?channel=" + encodeURIComponent(channelId) +
+      "&autoplay=1&playsinline=1"
+    );
+  }
+
   return (
     "https://www.youtube-nocookie.com/embed/" +
     encodeURIComponent(videoId) +
@@ -622,7 +541,10 @@ function normalizeChannel(channel) {
     ),
 
     featured: channel.featured === true,
-    enabled: channel.enabled === true
+
+    // API may omit this field because it already filters
+    // public channels on the server.
+    enabled: channel.enabled !== false
   };
 }
 
@@ -651,9 +573,7 @@ async function fetchChannels() {
       `${APP_CONFIG.apiBase}/channels`,
       {
         method: "GET",
-        headers: {
-          "Accept": "application/json"
-        },
+        headers: { "Accept": "application/json" },
         cache: "no-store",
         signal: controller.signal
       }
@@ -673,11 +593,18 @@ async function fetchChannels() {
       throw new Error("Invalid channel API response");
     }
 
+    /*
+      IMPORTANT FIX:
+      Do not require channel.enabled === true.
+      The public API response may omit the enabled field.
+      Explicitly disabled channels are still rejected.
+    */
+
     const receivedChannels = data.channels
       .filter(channel => {
         return (
           channel &&
-          channel.enabled === true &&
+          channel.enabled !== false &&
           typeof channel.id === "string" &&
           typeof channel.name === "string" &&
           channel.id.trim() !== "" &&
@@ -701,19 +628,16 @@ async function fetchChannels() {
       currentChannel = null;
       destroyPlayer();
       resetPlayerInformation();
-
     } else if (currentChannel) {
       currentChannel = getChannelById(currentChannel.id);
     }
-
-    apiHasLoaded = true;
 
     updateStatistics();
     renderChannels();
     updatePlayerFavorite();
 
     console.info(
-      `CAMBO TV: loaded ${channels.length} enabled channels`
+      `CAMBO TV: loaded ${channels.length} public channels`
     );
 
   } catch (error) {
@@ -800,9 +724,7 @@ function getFilteredChannels() {
     currentCountry === "all" &&
     !currentSearch
   ) {
-    const featured = result.filter(channel =>
-      channel.featured
-    );
+    const featured = result.filter(channel => channel.featured);
 
     if (featured.length > 0) {
       result = featured;
@@ -880,22 +802,17 @@ function createChannelCard(channel) {
           <span class="country-code">
             ${escapeHTML(country.code)}
           </span>
-
           ${escapeHTML(countryLabel(channel.country))}
         </p>
       </div>
 
       <div class="channel-card-bottom">
-
-        <span>
-          ${escapeHTML(channel.category)}
-        </span>
+        <span>${escapeHTML(channel.category)}</span>
 
         <strong>
           ${favorite ? t("saved") : t("watch")}
           ${ICONS.play}
         </strong>
-
       </div>
     </article>
   `;
@@ -938,19 +855,13 @@ function showEmptyState() {
   if (currentPage === "favorites") {
     headingText = t("noFavorites");
     descriptionText = t("noFavoritesDescription");
-
   } else if (currentSearch.trim()) {
     headingText = t("noSearchResults");
     descriptionText = t("noSearchDescription");
   }
 
-  if (heading) {
-    heading.textContent = headingText;
-  }
-
-  if (description) {
-    description.textContent = descriptionText;
-  }
+  if (heading) heading.textContent = headingText;
+  if (description) description.textContent = descriptionText;
 }
 
 function renderLoadingState() {
@@ -970,19 +881,13 @@ function renderApiError() {
   if (!elements.channelGrid) return;
 
   elements.channelGrid.innerHTML = "";
-
   elements.emptyState?.classList.remove("hidden");
 
   const heading = elements.emptyState?.querySelector("h3");
   const description = elements.emptyState?.querySelector("p");
 
-  if (heading) {
-    heading.textContent = t("networkError");
-  }
-
-  if (description) {
-    description.textContent = t("noChannelsDescription");
-  }
+  if (heading) heading.textContent = t("networkError");
+  if (description) description.textContent = t("noChannelsDescription");
 }
 
 /* =====================================================
@@ -991,13 +896,11 @@ function renderApiError() {
 
 function toggleFavorite(id) {
   const channel = getChannelById(id);
-
   if (!channel) return;
 
   if (isFavorite(id)) {
     favorites = favorites.filter(item => item !== id);
     showToast(t("removedFavorite"));
-
   } else {
     favorites.push(id);
     showToast(t("addedFavorite"));
@@ -1011,7 +914,6 @@ function toggleFavorite(id) {
 
 function updatePlayerFavorite() {
   const button = elements.playerFavorite;
-
   if (!button) return;
 
   const favorite = currentChannel
@@ -1020,11 +922,7 @@ function updatePlayerFavorite() {
 
   setIcon(button, "heart", favorite);
 
-  button.setAttribute(
-    "aria-pressed",
-    String(favorite)
-  );
-
+  button.setAttribute("aria-pressed", String(favorite));
   button.setAttribute(
     "aria-label",
     favorite ? t("removeFavorite") : t("addFavorite")
@@ -1036,11 +934,11 @@ function updatePlayerFavorite() {
 ===================================================== */
 
 function destroyYouTubePlayer() {
-  if (youtubeFrame) {
-    youtubeFrame.src = "about:blank";
-    youtubeFrame.remove();
-    youtubeFrame = null;
-  }
+  if (!youtubeFrame) return;
+
+  youtubeFrame.src = "about:blank";
+  youtubeFrame.remove();
+  youtubeFrame = null;
 }
 
 function destroyPlayer() {
@@ -1070,7 +968,6 @@ function destroyPlayer() {
 
     video.hidden = false;
     video.style.display = "";
-
     video.load();
   }
 }
@@ -1085,10 +982,7 @@ function showPlayerPlaceholder(message = "") {
 
   if (message && elements.playerPlaceholder) {
     const text = elements.playerPlaceholder.querySelector("p");
-
-    if (text) {
-      text.textContent = message;
-    }
+    if (text) text.textContent = message;
   }
 }
 
@@ -1112,7 +1006,6 @@ function showPlayerError(message) {
 
 function startYouTubePlayer(videoId, requestId) {
   const video = elements.videoPlayer;
-
   if (!video) return;
 
   if (!videoId) {
@@ -1127,7 +1020,6 @@ function startYouTubePlayer(videoId, requestId) {
     return;
   }
 
-  // Hide native video while YouTube is active.
   video.pause();
   video.hidden = true;
   video.style.display = "none";
@@ -1136,7 +1028,6 @@ function startYouTubePlayer(videoId, requestId) {
 
   frame.className = "youtube-player-frame";
   frame.title = currentChannel?.name || "CAMBO TV YouTube Player";
-
   frame.src = createYouTubeEmbedUrl(videoId);
 
   frame.allow =
@@ -1144,10 +1035,8 @@ function startYouTubePlayer(videoId, requestId) {
 
   frame.allowFullscreen = true;
   frame.referrerPolicy = "strict-origin-when-cross-origin";
-
   frame.loading = "eager";
 
-  // Make the iframe fill the existing video area.
   frame.style.display = "block";
   frame.style.width = "100%";
   frame.style.height = "100%";
@@ -1157,9 +1046,7 @@ function startYouTubePlayer(videoId, requestId) {
   frame.style.inset = "0";
   frame.style.background = "#000";
 
-  const wrapperPosition = window.getComputedStyle(wrapper).position;
-
-  if (wrapperPosition === "static") {
+  if (window.getComputedStyle(wrapper).position === "static") {
     wrapper.style.position = "relative";
   }
 
@@ -1167,7 +1054,6 @@ function startYouTubePlayer(videoId, requestId) {
 
   frame.addEventListener("load", () => {
     if (requestId !== playerRequestId) return;
-
     hidePlayerPlaceholder();
   }, { once: true });
 
@@ -1180,7 +1066,6 @@ function startYouTubePlayer(videoId, requestId) {
 
 async function startVideo(url) {
   const video = elements.videoPlayer;
-
   if (!video) return;
 
   destroyPlayer();
@@ -1199,7 +1084,7 @@ async function startVideo(url) {
   const isCurrentRequest = () =>
     requestId === playerRequestId;
 
-  // YouTube Live / YouTube video URL.
+  /* YouTube Live / Video */
   if (isYouTubeUrl(safeUrl)) {
     const videoId = getYouTubeVideoId(safeUrl);
 
@@ -1212,20 +1097,15 @@ async function startVideo(url) {
     return;
   }
 
-  // Native video is visible for HLS / MP4.
   video.hidden = false;
   video.style.display = "";
 
   const isHLS = /\.m3u8($|[?#])/i.test(safeUrl);
 
   try {
-    // HLS.js playback for browsers that do not support HLS natively.
-    if (
-      isHLS &&
-      window.Hls &&
-      Hls.isSupported()
-    ) {
-      const instance = new Hls({
+    /* HLS.js playback */
+    if (isHLS && window.Hls && window.Hls.isSupported()) {
+      const instance = new window.Hls({
         enableWorker: true,
         lowLatencyMode: true,
         backBufferLength: 30,
@@ -1234,75 +1114,50 @@ async function startVideo(url) {
 
       hlsInstance = instance;
 
-      instance.on(
-        Hls.Events.MANIFEST_PARSED,
-        () => {
-          if (!isCurrentRequest()) return;
-
-          hidePlayerPlaceholder();
-
-          video.play().catch(error => {
-            console.info(
-              "Playback requires user interaction:",
-              error
-            );
-          });
-        }
-      );
-
-      instance.on(
-        Hls.Events.ERROR,
-        (event, data) => {
-          if (!isCurrentRequest()) return;
-          if (!data.fatal) return;
-
-          console.error("HLS fatal error:", data);
-
-          if (
-            data.type === Hls.ErrorTypes.MEDIA_ERROR
-          ) {
-            instance.recoverMediaError();
-            return;
-          }
-
-          destroyPlayer();
-          showPlayerError(t("streamError"));
-        }
-      );
-
-      instance.loadSource(safeUrl);
-      instance.attachMedia(video);
-
-      return;
-    }
-
-    // Native HLS / MP4 / supported video playback.
-    video.addEventListener(
-      "loadedmetadata",
-      () => {
+      instance.on(window.Hls.Events.MANIFEST_PARSED, () => {
         if (!isCurrentRequest()) return;
 
         hidePlayerPlaceholder();
 
         video.play().catch(error => {
-          console.info(
-            "Playback requires user interaction:",
-            error
-          );
+          console.info("Playback requires user interaction:", error);
         });
-      },
-      { once: true }
-    );
+      });
 
-    video.addEventListener(
-      "error",
-      () => {
-        if (!isCurrentRequest()) return;
+      instance.on(window.Hls.Events.ERROR, (event, data) => {
+        if (!isCurrentRequest() || !data.fatal) return;
 
+        console.error("HLS fatal error:", data);
+
+        if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+          instance.recoverMediaError();
+          return;
+        }
+
+        destroyPlayer();
         showPlayerError(t("streamError"));
-      },
-      { once: true }
-    );
+      });
+
+      instance.loadSource(safeUrl);
+      instance.attachMedia(video);
+      return;
+    }
+
+    /* Native HLS / MP4 playback */
+    video.addEventListener("loadedmetadata", () => {
+      if (!isCurrentRequest()) return;
+
+      hidePlayerPlaceholder();
+
+      video.play().catch(error => {
+        console.info("Playback requires user interaction:", error);
+      });
+    }, { once: true });
+
+    video.addEventListener("error", () => {
+      if (!isCurrentRequest()) return;
+      showPlayerError(t("streamError"));
+    }, { once: true });
 
     video.src = safeUrl;
     video.load();
@@ -1322,7 +1177,6 @@ async function startVideo(url) {
 
 function selectChannel(id) {
   const channel = getChannelById(id);
-
   if (!channel) return;
 
   currentChannel = channel;
@@ -1356,7 +1210,6 @@ function selectChannel(id) {
 
   updatePlayerFavorite();
   renderChannels();
-
   startVideo(channel.streamUrl);
 
   elements.playerSection?.scrollIntoView({
@@ -1428,7 +1281,6 @@ function setCountry(country) {
 function setupFilters() {
   elements.filterTabs?.addEventListener("click", event => {
     const button = event.target.closest("[data-filter]");
-
     if (!button) return;
 
     setCountry(button.dataset.filter);
@@ -1485,7 +1337,6 @@ function setupSearch() {
       event.key.toLowerCase() === "k"
     ) {
       event.preventDefault();
-
       elements.searchInput.focus();
       elements.searchBox?.classList.add("expanded");
     }
@@ -1511,7 +1362,6 @@ function setPage(page) {
   currentPage = page;
   currentSearch = "";
   currentCountry = "all";
-
   showAllChannels = page !== "home";
 
   if (elements.searchInput) {
@@ -1519,24 +1369,15 @@ function setPage(page) {
   }
 
   document.querySelectorAll(".nav-item").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.page === page
-    );
+    button.classList.toggle("active", button.dataset.page === page);
   });
 
   document.querySelectorAll(".country-nav").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.country === "all"
-    );
+    button.classList.toggle("active", button.dataset.country === "all");
   });
 
   document.querySelectorAll(".filter-tab").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.filter === "all"
-    );
+    button.classList.toggle("active", button.dataset.filter === "all");
   });
 
   updatePage();
@@ -1593,15 +1434,8 @@ function closeSidebar() {
 }
 
 function setupSidebar() {
-  elements.menuButton?.addEventListener(
-    "click",
-    openSidebar
-  );
-
-  elements.closeSidebar?.addEventListener(
-    "click",
-    closeSidebar
-  );
+  elements.menuButton?.addEventListener("click", openSidebar);
+  elements.closeSidebar?.addEventListener("click", closeSidebar);
 
   const overlay =
     document.getElementById("sidebarOverlay") ||
@@ -1610,9 +1444,7 @@ function setupSidebar() {
   overlay?.addEventListener("click", closeSidebar);
 
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-      closeSidebar();
-    }
+    if (event.key === "Escape") closeSidebar();
   });
 }
 
@@ -1622,13 +1454,10 @@ function setupSidebar() {
 
 function setupChannelGrid() {
   elements.channelGrid?.addEventListener("click", event => {
-    const favoriteButton = event.target.closest(
-      "[data-favorite-id]"
-    );
+    const favoriteButton = event.target.closest("[data-favorite-id]");
 
     if (favoriteButton) {
       event.stopPropagation();
-
       toggleFavorite(favoriteButton.dataset.favoriteId);
       return;
     }
@@ -1643,19 +1472,12 @@ function setupChannelGrid() {
   elements.channelGrid?.addEventListener("keydown", event => {
     if (event.target.closest("button")) return;
 
-    if (
-      event.key !== "Enter" &&
-      event.key !== " "
-    ) {
-      return;
-    }
+    if (event.key !== "Enter" && event.key !== " ") return;
 
     const card = event.target.closest("[data-channel-id]");
-
     if (!card) return;
 
     event.preventDefault();
-
     selectChannel(card.dataset.channelId);
   });
 }
@@ -1732,9 +1554,7 @@ function updateLanguage() {
   }
 
   if (elements.exploreButton) {
-    const label = elements.exploreButton.querySelector(
-      ".button-label"
-    );
+    const label = elements.exploreButton.querySelector(".button-label");
 
     if (label) {
       label.textContent = t("explore");
@@ -1780,15 +1600,10 @@ function resetPlayerInformationIfNeeded() {
 }
 
 function toggleLanguage() {
-  currentLanguage = currentLanguage === "en"
-    ? "km"
-    : "en";
+  currentLanguage = currentLanguage === "en" ? "km" : "en";
 
   try {
-    localStorage.setItem(
-      APP_CONFIG.languageKey,
-      currentLanguage
-    );
+    localStorage.setItem(APP_CONFIG.languageKey, currentLanguage);
   } catch (error) {
     console.warn("Unable to save language:", error);
   }
@@ -1797,10 +1612,7 @@ function toggleLanguage() {
 }
 
 function setupLanguage() {
-  elements.languageButton?.addEventListener(
-    "click",
-    toggleLanguage
-  );
+  elements.languageButton?.addEventListener("click", toggleLanguage);
 }
 
 /* =====================================================
@@ -1814,19 +1626,16 @@ function updatePage() {
       title: t("discover"),
       heading: t("popular")
     },
-
     live: {
       name: t("live"),
       title: t("allChannels"),
       heading: t("allChannels")
     },
-
     countries: {
       name: t("countries"),
       title: t("countries"),
       heading: t("allChannels")
     },
-
     favorites: {
       name: t("favorites"),
       title: t("favorites"),
@@ -1858,10 +1667,8 @@ function showToast(message) {
 
   if (!toast) {
     toast = document.createElement("div");
-
     toast.id = "camboToast";
     toast.className = "cambo-toast";
-
     toast.setAttribute("role", "status");
     toast.setAttribute("aria-live", "polite");
 
@@ -1899,10 +1706,7 @@ function setupVideoEvents() {
     }
   });
 
-  elements.retryButton?.addEventListener(
-    "click",
-    retryPlayer
-  );
+  elements.retryButton?.addEventListener("click", retryPlayer);
 }
 
 /* =====================================================
@@ -1910,9 +1714,7 @@ function setupVideoEvents() {
 ===================================================== */
 
 function setupRefresh() {
-  const refreshButton = document.getElementById(
-    "refreshChannels"
-  );
+  const refreshButton = document.getElementById("refreshChannels");
 
   refreshButton?.addEventListener("click", () => {
     fetchChannels();
@@ -1946,10 +1748,7 @@ async function initializeApp() {
 
   await fetchChannels();
 
-  window.addEventListener(
-    "beforeunload",
-    destroyPlayer
-  );
+  window.addEventListener("beforeunload", destroyPlayer);
 }
 
 /* =====================================================
