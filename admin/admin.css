@@ -1,1237 +1,1232 @@
 
 /* =====================================================
    CAMBO TV ADMIN
-   PREMIUM DARK + GOLD
-   ADMIN CSS VERSION 3.0.0
-   Auto Channel Discovery UI
+   PREMIUM STREAMING PLATFORM
+   ADMIN JAVASCRIPT VERSION 3.0.0
+
+   Features:
+   - Secure Admin Login
+   - Session Management
+   - Channel Management
+   - Channel Search & Filters
+   - Dashboard Statistics
+   - Auto Channel Discovery
+   - Candidate Review & Import
+   - Rights Confirmation
 ===================================================== */
 
-:root {
-  color-scheme: dark;
-  --bg: #080c15;
-  --bg-secondary: #0d1421;
-  --sidebar: #0b111d;
-  --surface: #111b2b;
-  --surface-2: #162235;
-  --surface-hover: #1b2a40;
-  --border: rgba(255,255,255,.08);
-  --text: #f4f6fb;
-  --muted: #8d9bb0;
-  --gold: #d9ad55;
-  --gold-light: #f0cc7d;
-  --green: #35c98b;
-  --red: #f16c75;
-  --blue: #65a9f5;
-  --orange: #e8a84c;
-  --radius: 14px;
-  --sidebar-width: 250px;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  min-width: 320px;
-  background: var(--bg);
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 14px;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: .55;
-  cursor: not-allowed;
-}
-
-a {
-  color: var(--gold-light);
-  text-decoration: none;
-}
-
-a:hover {
-  text-decoration: underline;
-}
-
-svg {
-  flex-shrink: 0;
-}
-
-/* LOGIN */
-
-.login-screen {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background:
-    radial-gradient(circle at 50% 20%, rgba(217,173,85,.12), transparent 35%),
-    var(--bg);
-}
-
-.login-card {
-  width: 100%;
-  max-width: 410px;
-  padding: 36px;
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: 0 24px 80px rgba(0,0,0,.35);
-}
-
-.login-logo {
-  width: 58px;
-  height: 58px;
-  display: grid;
-  place-items: center;
-  margin: 0 auto 20px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #f0cc7d, #b88732);
-  color: #101521;
-}
-
-.login-logo svg {
-  width: 30px;
-  height: 30px;
-}
-
-.login-card h1 {
-  margin: 0;
-  text-align: center;
-  font-size: 25px;
-  font-weight: 800;
-}
-
-.login-subtitle {
-  margin: 9px 0 28px;
-  color: var(--muted);
-  text-align: center;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.form-group label {
-  color: #cbd4e2;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.form-group input,
-.form-group select,
-.form-group textarea {
-  width: 100%;
-  min-height: 44px;
-  padding: 11px 13px;
-  color: var(--text);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  outline: none;
-}
-
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(217,173,85,.1);
-}
-
-.form-group textarea {
-  min-height: 90px;
-  resize: vertical;
-}
-
-.login-error,
-.form-error {
-  color: var(--red);
-  font-size: 13px;
-}
-
-.login-error {
-  margin: 12px 0;
-}
-
-/* BUTTONS */
-
-.btn {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 9px 15px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text);
-  background: var(--surface-2);
-  font-weight: 650;
-  transition: .2s ease;
-}
-
-.btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: rgba(255,255,255,.16);
-}
-
-.btn svg {
-  width: 17px;
-  height: 17px;
-}
-
-.btn-primary {
-  color: #17130b;
-  border-color: transparent;
-  background: linear-gradient(135deg, var(--gold-light), #bd8b38);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #f6d995, #d6a348);
-}
-
-.btn-danger {
-  color: #fff;
-  border-color: rgba(241,108,117,.25);
-  background: rgba(241,108,117,.13);
-}
-
-.btn-success {
-  color: var(--green);
-  border-color: rgba(53,201,139,.25);
-  background: rgba(53,201,139,.1);
-}
-
-.btn-block {
-  width: 100%;
-}
-
-.btn-sm {
-  min-height: 32px;
-  padding: 6px 10px;
-  font-size: 12px;
-}
-
-/* DASHBOARD LAYOUT */
-
-.dashboard {
-  min-height: 100vh;
-}
-
-.sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
-  z-index: 30;
-  width: var(--sidebar-width);
-  display: flex;
-  flex-direction: column;
-  padding: 22px 16px;
-  background: var(--sidebar);
-  border-right: 1px solid var(--border);
-}
-
-.sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 5px 8px 28px;
-}
-
-.sidebar-brand-icon {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: 13px;
-  color: #17130b;
-  background: linear-gradient(135deg, var(--gold-light), #b88732);
-}
-
-.sidebar-brand-icon svg {
-  width: 23px;
-  height: 23px;
-}
-
-.sidebar-brand strong {
-  display: block;
-  font-size: 16px;
-  letter-spacing: .3px;
-}
-
-.sidebar-brand span {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.sidebar-label {
-  padding: 12px 10px 9px;
-  color: #65738a;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-}
-
-.sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.nav-item {
-  width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  color: #9ba9bd;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  text-align: left;
-  font-weight: 600;
-  transition: .2s ease;
-}
-
-.nav-item svg {
-  width: 19px;
-  height: 19px;
-}
-
-.nav-item:hover {
-  color: var(--text);
-  background: var(--surface);
-}
-
-.nav-item.active {
-  color: var(--gold-light);
-  background: rgba(217,173,85,.1);
-  border-color: rgba(217,173,85,.15);
-}
-
-.sidebar-bottom {
-  margin-top: auto;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-}
-
-.main-content {
-  min-height: 100vh;
-  margin-left: var(--sidebar-width);
-}
-
-.topbar {
-  height: 76px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 30px;
-  background: rgba(11,17,29,.88);
-  border-bottom: 1px solid var(--border);
-}
-
-.topbar h1 {
-  margin: 0;
-  font-size: 21px;
-  font-weight: 750;
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.mobile-menu {
-  display: none;
-}
-
-.page-content {
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 30px;
-}
-
-.view {
-  display: none;
-}
-
-.view.active {
-  display: block;
-}
-
-/* OVERVIEW */
-
-.welcome-section {
-  margin-bottom: 25px;
-}
-
-.welcome-section h2 {
-  margin: 0 0 8px;
-  font-size: 23px;
-}
+"use strict";
 
-.welcome-section p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 25px;
-}
-
-.stat-card {
-  min-width: 0;
-  padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.stat-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.stat-card-label {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.stat-card-icon {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border-radius: 11px;
-  color: var(--gold-light);
-  background: rgba(217,173,85,.1);
-}
-
-.stat-card-icon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.stat-card-value {
-  margin-top: 17px;
-  font-size: 29px;
-  font-weight: 800;
-  letter-spacing: -.8px;
-}
-
-.stat-card-note {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.panel {
-  padding: 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
+/* =====================================================
+   CONFIGURATION
+===================================================== */
 
-.panel-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 18px;
-}
-
-.panel-heading h3 {
-  margin: 0;
-  font-size: 16px;
-}
-
-/* CHANNEL MANAGEMENT */
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.toolbar input,
-.toolbar select {
-  min-height: 40px;
-  padding: 9px 12px;
-  color: var(--text);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  outline: none;
-}
-
-.toolbar input {
-  flex: 1;
-  min-width: 180px;
-}
+const API_BASE = "https://cambo-tv.nang143143.workers.dev/api";
+const TOKEN_KEY = "cambo_tv_admin_token";
 
-.toolbar select:focus,
-.toolbar input:focus {
-  border-color: var(--gold);
-}
-
-.table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.data-table {
-  width: 100%;
-  min-width: 760px;
-  border-collapse: collapse;
-  text-align: left;
-}
+let authToken = sessionStorage.getItem(TOKEN_KEY) || "";
+let channels = [];
+let discoveryCandidates = [];
+let discoveryLoaded = false;
+let currentView = "overview";
 
-.data-table th {
-  padding: 13px 15px;
-  color: #9ba9bd;
-  background: var(--bg-secondary);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: .5px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
+/* =====================================================
+   DOM HELPERS
+===================================================== */
 
-.data-table td {
-  padding: 14px 15px;
-  border-top: 1px solid var(--border);
-  color: #dce3ed;
-  vertical-align: middle;
-}
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-.data-table tbody tr:hover {
-  background: rgba(255,255,255,.018);
+function getElement(id) {
+  return document.getElementById(id);
 }
 
-.channel-name {
-  font-weight: 700;
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
 }
 
-.channel-subtitle {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 11px;
+function safeChannelURL(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
 }
 
-.table-actions {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+function safeExternalURL(value) {
+  return safeChannelURL(value);
 }
 
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 9px;
-  border-radius: 30px;
-  font-size: 11px;
-  font-weight: 750;
-  white-space: nowrap;
-}
+function formatDate(value) {
+  if (!value) return "—";
 
-.status-badge.active {
-  color: var(--green);
-  background: rgba(53,201,139,.1);
-}
+  const date = new Date(value);
 
-.status-badge.inactive {
-  color: #a0adbf;
-  background: rgba(160,173,191,.1);
-}
+  if (Number.isNaN(date.getTime())) return "—";
 
-.status-badge.pending {
-  color: var(--orange);
-  background: rgba(232,168,76,.12);
+  return date.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric"
+  });
 }
 
-.empty-state {
-  padding: 40px 20px !important;
-  color: var(--muted) !important;
-  text-align: center;
+function getChannelValue(channel, camel, snake = "") {
+  return channel?.[camel] ?? (snake ? channel?.[snake] : undefined) ?? "";
 }
 
 /* =====================================================
-   AUTO DISCOVERY
+   TOAST NOTIFICATION
 ===================================================== */
 
-.discovery-intro {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 22px;
-  padding: 22px;
-  background:
-    linear-gradient(110deg, rgba(217,173,85,.12), transparent 65%),
-    var(--surface);
-  border: 1px solid rgba(217,173,85,.18);
-  border-radius: var(--radius);
+let toastTimer = null;
+
+function showToast(message, type = "success") {
+  const toast = getElement("toast");
+
+  if (!toast) return;
+
+  toast.textContent = message;
+  toast.className = `toast show ${type}`;
+
+  clearTimeout(toastTimer);
+
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3200);
 }
 
-.discovery-intro-icon {
-  width: 48px;
-  height: 48px;
-  flex: 0 0 48px;
-  display: grid;
-  place-items: center;
-  color: var(--gold-light);
-  background: rgba(217,173,85,.12);
-  border-radius: 14px;
-}
-
-.discovery-intro-icon svg {
-  width: 25px;
-  height: 25px;
-}
-
-.discovery-intro h2 {
-  margin: 1px 0 7px;
-  font-size: 19px;
-}
-
-.discovery-intro p {
-  max-width: 760px;
-  margin: 0;
-  color: var(--muted);
-  line-height: 1.7;
-}
-
-.discovery-panel {
-  margin-bottom: 20px;
-  padding: 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.discovery-panel-heading,
-.discovery-results-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-}
-
-.discovery-panel-heading {
-  margin-bottom: 17px;
-}
-
-.discovery-panel-heading h3,
-.discovery-results-heading h3 {
-  margin: 0;
-  font-size: 16px;
-}
-
-.discovery-panel-heading p,
-.discovery-results-heading p {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.discovery-controls {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.discovery-controls .form-group {
-  flex: 1;
-  min-width: 190px;
-  margin: 0;
-}
-
-.discovery-controls select {
-  min-height: 43px;
-  padding: 10px 12px;
-  color: var(--text);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  outline: none;
-}
-
-.discovery-controls select:focus {
-  border-color: var(--gold);
-}
-
-.discovery-controls .btn {
-  min-height: 43px;
-}
-
-.discovery-help {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin-top: 16px;
-  padding: 12px 14px;
-  color: #b7c2d2;
-  background: rgba(101,169,245,.07);
-  border: 1px solid rgba(101,169,245,.13);
-  border-radius: 10px;
-  font-size: 12px;
-  line-height: 1.65;
-}
-
-.discovery-help svg {
-  width: 17px;
-  height: 17px;
-  margin-top: 1px;
-  color: var(--blue);
-}
-
-.discovery-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 20px;
-}
-
-.discovery-stat {
-  min-width: 0;
-  padding: 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 13px;
-}
-
-.discovery-stat-label {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.discovery-stat-value {
-  margin-top: 10px;
-  font-size: 27px;
-  font-weight: 800;
-  letter-spacing: -.5px;
-}
-
-.discovery-stat-note {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.discovery-results-heading {
-  margin-bottom: 16px;
-}
-
-.discovery-results-heading .btn {
-  flex-shrink: 0;
-}
-
-.discovery-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.discovery-table {
-  width: 100%;
-  min-width: 1050px;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.discovery-table th {
-  padding: 14px 13px;
-  color: #9ba9bd;
-  background: var(--bg-secondary);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .6px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.discovery-table td {
-  padding: 14px 13px;
-  border-top: 1px solid var(--border);
-  color: #dce3ed;
-  vertical-align: middle;
-}
-
-.discovery-table tbody tr:hover {
-  background: rgba(255,255,255,.018);
-}
-
-.candidate-name {
-  min-width: 155px;
-  color: var(--text);
-  font-weight: 750;
-}
-
-.candidate-meta {
-  display: block;
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 400;
-}
-
-.candidate-quality,
-.candidate-country,
-.candidate-category {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 8px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  color: #c7d1df;
-  background: rgba(255,255,255,.035);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.candidate-quality {
-  color: var(--gold-light);
-  border-color: rgba(217,173,85,.18);
-  background: rgba(217,173,85,.07);
-}
-
-.candidate-source {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 145px;
-  overflow: hidden;
-  color: var(--blue);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.candidate-stream {
-  display: inline-block;
-  max-width: 150px;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.candidate-action {
-  min-width: 175px;
-}
-
-.candidate-rights-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin-bottom: 9px;
-  color: #d1d9e5;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.candidate-rights-check input {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 15px;
-  margin: 1px 0 0;
-  accent-color: var(--gold);
-  cursor: pointer;
-}
-
-.candidate-import-btn {
-  width: 100%;
-  min-height: 33px;
-  padding: 7px 10px;
-  color: #17130b;
-  background: linear-gradient(135deg, var(--gold-light), #bd8b38);
-  border: 0;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.candidate-import-btn:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.candidate-import-btn:disabled {
-  opacity: .45;
-  cursor: not-allowed;
-}
-
-.discovery-warning {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  margin-top: 18px;
-  padding: 14px 15px;
-  color: #e8c58a;
-  background: rgba(232,168,76,.08);
-  border: 1px solid rgba(232,168,76,.18);
-  border-radius: 10px;
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.discovery-warning .warning-icon,
-.discovery-warning svg {
-  width: 19px;
-  height: 19px;
-  flex: 0 0 19px;
-  color: var(--orange);
-}
-
-.discovery-empty {
-  padding: 42px 20px !important;
-  color: var(--muted) !important;
-  text-align: center;
-}
-
-.discovery-loading {
-  opacity: .6;
-  pointer-events: none;
-}
-
-/* MODAL */
-
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(0,0,0,.72);
-  backdrop-filter: blur(6px);
-}
-
-.modal-overlay.active {
-  display: flex;
-}
-
-.modal {
-  width: 100%;
-  max-width: 600px;
-  max-height: 90vh;
-  overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  box-shadow: 0 25px 90px rgba(0,0,0,.5);
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 23px;
-  border-bottom: 1px solid var(--border);
-}
-
-.modal-header h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.modal-close {
-  width: 35px;
-  height: 35px;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-}
-
-.modal-close:hover {
-  color: var(--text);
-  background: var(--surface-2);
-}
-
-.modal-body {
-  padding: 22px;
-}
-
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 16px 22px;
-  border-top: 1px solid var(--border);
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 14px;
-}
-
-.form-grid .full-width {
-  grid-column: 1 / -1;
-}
-
-.form-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 10px 0;
-  color: #cbd4e2;
-  font-size: 13px;
-}
-
-.form-checkbox input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--gold);
-}
-
-/* TOAST */
-
-.toast {
-  position: fixed;
-  right: 22px;
-  bottom: 22px;
-  z-index: 200;
-  max-width: min(380px, calc(100vw - 40px));
-  padding: 13px 17px;
-  color: var(--text);
-  background: #1b293b;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  box-shadow: 0 12px 35px rgba(0,0,0,.35);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(12px);
-  transition: .25s ease;
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.toast.success {
-  border-color: rgba(53,201,139,.35);
-}
-
-.toast.error {
-  border-color: rgba(241,108,117,.4);
-}
-
-/* RESPONSIVE */
-
-@media (max-width: 1100px) {
-  :root {
-    --sidebar-width: 220px;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .page-content {
-    padding: 22px;
-  }
-
-  .topbar {
-    padding: 0 22px;
+/* =====================================================
+   BUTTON LOADING
+===================================================== */
+
+function setButtonLoading(button, loading, loadingText = "Please wait...") {
+  if (!button) return;
+
+  if (loading) {
+    if (!button.dataset.originalHTML) {
+      button.dataset.originalHTML = button.innerHTML;
+    }
+
+    button.disabled = true;
+    button.innerHTML = escapeHTML(loadingText);
+  } else {
+    button.disabled = false;
+
+    if (button.dataset.originalHTML) {
+      button.innerHTML = button.dataset.originalHTML;
+      delete button.dataset.originalHTML;
+    }
   }
 }
 
-@media (max-width: 760px) {
-  .sidebar {
-    width: 270px;
-    transform: translateX(-100%);
-    transition: transform .25s ease;
-    box-shadow: 15px 0 40px rgba(0,0,0,.3);
+/* =====================================================
+   API REQUEST
+===================================================== */
+
+async function apiRequest(path, options = {}) {
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {})
+  };
+
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`;
   }
 
-  .sidebar.open {
-    transform: translateX(0);
+  let response;
+
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers
+    });
+  } catch {
+    throw new Error("មិនអាចភ្ជាប់ទៅ CAMBO TV API បានទេ។");
   }
 
-  .main-content {
-    margin-left: 0;
+  let data = {};
+
+  try {
+    data = await response.json();
+  } catch {
+    data = {};
   }
 
-  .topbar {
-    height: 65px;
-    padding: 0 15px;
+  if (response.status === 401 && authToken && !options.skipAuth) {
+    logout(false);
+    throw new Error("Session ផុតកំណត់។ សូម Login ម្តងទៀត។");
   }
 
-  .topbar h1 {
-    font-size: 18px;
+  if (!response.ok || data.success === false) {
+    throw new Error(
+      data.message ||
+      data.error ||
+      `API Error: ${response.status}`
+    );
   }
 
-  .mobile-menu {
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    margin-right: 10px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 9px;
+  return data;
+}
+
+/* =====================================================
+   LOGIN / LOGOUT
+===================================================== */
+
+function showLoginScreen() {
+  const loginScreen = getElement("loginScreen");
+  const dashboard = getElement("dashboard");
+
+  if (loginScreen) loginScreen.style.display = "flex";
+  if (dashboard) dashboard.style.display = "none";
+}
+
+function showDashboard() {
+  const loginScreen = getElement("loginScreen");
+  const dashboard = getElement("dashboard");
+
+  if (loginScreen) loginScreen.style.display = "none";
+  if (dashboard) dashboard.style.display = "block";
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+
+  const form = getElement("loginForm");
+  const password = getElement("password");
+  const button = getElement("loginButton");
+  const error = getElement("loginError");
+
+  if (!password?.value.trim()) {
+    if (error) error.textContent = "សូមបញ្ចូល Admin Password។";
+    return;
   }
 
-  .topbar-title-group {
-    display: flex;
-    align-items: center;
-  }
+  if (error) error.textContent = "";
 
-  .page-content {
-    padding: 17px 14px 30px;
-  }
+  setButtonLoading(button, true, "កំពុង Login...");
 
-  .stats-grid {
-    gap: 10px;
-  }
+  try {
+    const result = await apiRequest("/admin/login", {
+      method: "POST",
+      body: JSON.stringify({
+        password: password.value
+      }),
+      skipAuth: true
+    });
 
-  .stat-card {
-    padding: 15px;
-  }
+    if (!result.token) {
+      throw new Error("មិនទទួលបាន Login Token ពី Server ទេ។");
+    }
 
-  .stat-card-value {
-    font-size: 24px;
-  }
+    authToken = result.token;
+    sessionStorage.setItem(TOKEN_KEY, authToken);
 
-  .panel {
-    padding: 16px;
-  }
+    password.value = "";
 
-  .discovery-intro {
-    padding: 17px;
-  }
+    await verifySession();
 
-  .discovery-intro h2 {
-    font-size: 17px;
-  }
+    showDashboard();
+    await loadChannels();
 
-  .discovery-panel {
-    padding: 16px;
-  }
+    showToast("Login បានជោគជ័យ។");
+  } catch (errorMessage) {
+    authToken = "";
+    sessionStorage.removeItem(TOKEN_KEY);
 
-  .discovery-controls {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .discovery-controls .form-group {
-    width: 100%;
-  }
-
-  .discovery-controls .btn {
-    width: 100%;
-  }
-
-  .discovery-summary {
-    gap: 9px;
-  }
-
-  .discovery-stat {
-    padding: 13px;
-  }
-
-  .discovery-stat-value {
-    font-size: 22px;
-  }
-
-  .discovery-stat-label {
-    font-size: 10px;
-  }
-
-  .discovery-results-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .discovery-results-heading .btn {
-    width: 100%;
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .form-grid .full-width {
-    grid-column: auto;
+    if (error) {
+      error.textContent = errorMessage.message || "Login បរាជ័យ។";
+    }
+  } finally {
+    setButtonLoading(button, false);
   }
 }
 
-@media (max-width: 420px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+async function verifySession() {
+  if (!authToken) {
+    throw new Error("No active session.");
   }
 
-  .discovery-summary {
-    grid-template-columns: 1fr;
-  }
+  await apiRequest("/admin/me");
+}
 
-  .discovery-intro {
-    gap: 11px;
-  }
+function logout(showMessage = true) {
+  authToken = "";
+  channels = [];
+  discoveryCandidates = [];
+  discoveryLoaded = false;
 
-  .discovery-intro-icon {
-    width: 40px;
-    height: 40px;
-    flex-basis: 40px;
-  }
+  sessionStorage.removeItem(TOKEN_KEY);
 
-  .topbar-actions .btn {
-    padding: 8px 10px;
-    font-size: 12px;
-  }
+  showLoginScreen();
 
-  .modal-overlay {
-    padding: 10px;
-  }
-
-  .modal-body {
-    padding: 16px;
+  if (showMessage) {
+    showToast("បានចាកចេញពី Admin។");
   }
 }
+
+/* =====================================================
+   NAVIGATION
+===================================================== */
+
+function showView(viewName) {
+  const validViews = ["overview", "channels", "discovery"];
+
+  if (!validViews.includes(viewName)) return;
+
+  currentView = viewName;
+
+  $$(".view").forEach(view => {
+    view.classList.remove("active");
+  });
+
+  const targetView = getElement(`${viewName}View`);
+
+  if (targetView) {
+    targetView.classList.add("active");
+  }
+
+  $$(".nav-item").forEach(item => {
+    item.classList.toggle(
+      "active",
+      item.dataset.view === viewName
+    );
+  });
+
+  const headings = {
+    overview: "Dashboard Overview",
+    channels: "Channel Management",
+    discovery: "Auto Discovery"
+  };
+
+  const heading = getElement("pageHeading");
+
+  if (heading) {
+    heading.textContent = headings[viewName];
+  }
+
+  const sidebar = getElement("sidebar");
+
+  if (sidebar) {
+    sidebar.classList.remove("open");
+  }
+
+  if (viewName === "discovery" && !discoveryLoaded) {
+    loadDiscoveryCandidates();
+  }
+}
+
+/* =====================================================
+   CHANNEL DATA
+===================================================== */
+
+function getChannelId(channel) {
+  return String(channel?.id ?? channel?._id ?? "");
+}
+
+function getChannelName(channel) {
+  return getChannelValue(channel, "name", "name") || "Unnamed Channel";
+}
+
+function getChannelCountry(channel) {
+  return getChannelValue(channel, "country", "country") || "Unknown";
+}
+
+function getChannelCategory(channel) {
+  return getChannelValue(channel, "category", "category") || "General";
+}
+
+function isChannelEnabled(channel) {
+  return channel?.enabled === true;
+}
+
+/* =====================================================
+   LOAD CHANNELS
+===================================================== */
+
+async function loadChannels() {
+  const refreshButton = getElement("refreshButton");
+
+  setButtonLoading(refreshButton, true, "Loading...");
+
+  try {
+    const result = await apiRequest("/admin/channels");
+
+    channels = Array.isArray(result.channels)
+      ? result.channels
+      : [];
+
+    renderChannels();
+    renderDashboardStats();
+
+    if (currentView === "discovery") {
+      renderDiscoveryCandidates();
+    }
+
+    return channels;
+  } catch (error) {
+    showToast(error.message || "មិនអាចទាញយក Channels បានទេ។", "error");
+    throw error;
+  } finally {
+    setButtonLoading(refreshButton, false);
+  }
+}
+
+/* =====================================================
+   CHANNEL TABLE
+===================================================== */
+
+function renderChannels() {
+  const table = getElement("channelTable");
+  const count = getElement("tableCount");
+
+  if (!table) return;
+
+  const tbody = table.querySelector("tbody") || table;
+
+  const search = (
+    getElement("channelSearch")?.value || ""
+  ).toLowerCase().trim();
+
+  const countryFilter = getElement("countryFilter")?.value || "";
+  const statusFilter = getElement("statusFilter")?.value || "";
+
+  const filtered = channels.filter(channel => {
+    const name = getChannelName(channel).toLowerCase();
+    const country = getChannelCountry(channel);
+    const category = getChannelCategory(channel).toLowerCase();
+
+    const matchesSearch =
+      !search ||
+      name.includes(search) ||
+      country.toLowerCase().includes(search) ||
+      category.includes(search);
+
+    const matchesCountry =
+      !countryFilter || country === countryFilter;
+
+    const enabled = isChannelEnabled(channel);
+
+    const matchesStatus =
+      !statusFilter ||
+      (statusFilter === "active" && enabled) ||
+      (statusFilter === "inactive" && !enabled);
+
+    return matchesSearch && matchesCountry && matchesStatus;
+  });
+
+  if (count) {
+    count.textContent = `${filtered.length} Channels`;
+  }
+
+  if (!filtered.length) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" class="empty-state">
+          No channels found.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(channel => {
+    const id = getChannelId(channel);
+    const name = getChannelName(channel);
+    const country = getChannelCountry(channel);
+    const category = getChannelCategory(channel);
+    const enabled = isChannelEnabled(channel);
+
+    const logo = safeChannelURL(
+      getChannelValue(channel, "logoUrl", "logo_url")
+    );
+
+    return `
+      <tr>
+        <td>
+          <div class="channel-name">
+            ${escapeHTML(name)}
+          </div>
+          <span class="channel-subtitle">
+            ${escapeHTML(
+              getChannelValue(channel, "shortName", "short_name")
+            )}
+          </span>
+        </td>
+
+        <td>${escapeHTML(country)}</td>
+
+        <td>${escapeHTML(category)}</td>
+
+        <td>
+          <span class="status-badge ${enabled ? "active" : "inactive"}">
+            ${enabled ? "Active" : "Disabled"}
+          </span>
+        </td>
+
+        <td>
+          <span class="status-badge ${
+            channel.rightsConfirmed ? "active" : "pending"
+          }">
+            ${channel.rightsConfirmed ? "Confirmed" : "Pending"}
+          </span>
+        </td>
+
+        <td>
+          ${formatDate(
+            getChannelValue(channel, "createdAt", "created_at")
+          )}
+        </td>
+
+        <td>
+          <div class="table-actions">
+            <button
+              class="btn btn-sm"
+              type="button"
+              data-action="edit-channel"
+              data-id="${escapeHTML(id)}">
+              Edit
+            </button>
+
+            <button
+              class="btn btn-sm btn-danger"
+              type="button"
+              data-action="delete-channel"
+              data-id="${escapeHTML(id)}">
+              Delete
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+/* =====================================================
+   DASHBOARD STATISTICS
+===================================================== */
+
+function renderDashboardStats() {
+  const total = channels.length;
+  const active = channels.filter(isChannelEnabled).length;
+
+  const countries = new Set(
+    channels.map(getChannelCountry).filter(Boolean)
+  );
+
+  const totalChannels = getElement("totalChannels");
+  const activeChannels = getElement("activeChannels");
+  const totalCountries = getElement("totalCountries");
+  const recentChannels = getElement("recentChannels");
+
+  if (totalChannels) totalChannels.textContent = total;
+  if (activeChannels) activeChannels.textContent = active;
+  if (totalCountries) totalCountries.textContent = countries.size;
+
+  if (recentChannels) {
+    const recent = [...channels]
+      .sort((a, b) => {
+        const dateA = new Date(
+          a.createdAt || a.created_at || 0
+        ).getTime();
+
+        const dateB = new Date(
+          b.createdAt || b.created_at || 0
+        ).getTime();
+
+        return dateB - dateA;
+      })
+      .slice(0, 5);
+
+    recentChannels.innerHTML = recent.length
+      ? recent.map(channel => `
+          <div class="recent-channel-item">
+            <strong>${escapeHTML(getChannelName(channel))}</strong>
+            <span>${escapeHTML(getChannelCountry(channel))}</span>
+          </div>
+        `).join("")
+      : `<div class="empty-state">No channels yet.</div>`;
+  }
+
+  updateCountryFilter();
+}
+
+function updateCountryFilter() {
+  const select = getElement("countryFilter");
+
+  if (!select) return;
+
+  const selected = select.value;
+
+  const countries = [...new Set(
+    channels.map(getChannelCountry).filter(Boolean)
+  )].sort();
+
+  select.innerHTML = `
+    <option value="">All Countries</option>
+    ${countries.map(country => `
+      <option value="${escapeHTML(country)}">
+        ${escapeHTML(country)}
+      </option>
+    `).join("")}
+  `;
+
+  select.value = countries.includes(selected) ? selected : "";
+}
+
+/* =====================================================
+   CHANNEL MODAL
+===================================================== */
+
+function openChannelModal(channel = null) {
+  const modal = getElement("channelModal");
+  const form = getElement("channelForm");
+  const title = getElement("modalTitle");
+
+  if (!modal || !form) return;
+
+  form.reset();
+
+  const fields = {
+    channelId: channel?.id ?? channel?._id ?? "",
+    channelName: channel?.name ?? "",
+    shortName: channel?.shortName ?? channel?.short_name ?? "",
+    channelCountry: channel?.country ?? "",
+    channelCategory: channel?.category ?? "",
+    streamUrl: channel?.streamUrl ?? channel?.stream_url ?? "",
+    logoUrl: channel?.logoUrl ?? channel?.logo_url ?? "",
+    sourceName: channel?.sourceName ?? channel?.source_name ?? "",
+    sourceUrl: channel?.sourceUrl ?? channel?.source_url ?? ""
+  };
+
+  Object.entries(fields).forEach(([id, value]) => {
+    const input = getElement(id);
+    if (input) input.value = value;
+  });
+
+  const enabled = getElement("channelEnabled");
+  const featured = getElement("channelFeatured");
+  const rights = getElement("rightsConfirmed");
+
+  if (enabled) enabled.checked = channel?.enabled === true;
+  if (featured) featured.checked = channel?.featured === true;
+  if (rights) rights.checked = channel?.rightsConfirmed === true;
+
+  const error = getElement("channelError");
+
+  if (error) error.textContent = "";
+
+  if (title) {
+    title.textContent = channel ? "Edit Channel" : "Add Channel";
+  }
+
+  modal.classList.add("active");
+}
+
+function closeChannelModal() {
+  getElement("channelModal")?.classList.remove("active");
+}
+
+/* =====================================================
+   SAVE CHANNEL
+===================================================== */
+
+async function saveChannel(event) {
+  event.preventDefault();
+
+  const button = getElement("saveChannelButton");
+  const error = getElement("channelError");
+
+  if (error) error.textContent = "";
+
+  const id = getElement("channelId")?.value.trim() || "";
+
+  const name = getElement("channelName")?.value.trim() || "";
+  const country = getElement("channelCountry")?.value || "";
+  const category = getElement("channelCategory")?.value || "";
+  const streamUrl = safeChannelURL(
+    getElement("streamUrl")?.value.trim()
+  );
+
+  if (!name || !country || !category || !streamUrl) {
+    const message = "សូមបំពេញព័ត៌មានចាំបាច់ និងប្រើ HTTPS Stream URL។";
+
+    if (error) error.textContent = message;
+    else showToast(message, "error");
+
+    return;
+  }
+
+  const payload = {
+    name,
+    shortName: getElement("shortName")?.value.trim() || "",
+    country,
+    category,
+    streamUrl,
+    logoUrl: safeChannelURL(
+      getElement("logoUrl")?.value.trim()
+    ),
+    sourceName: getElement("sourceName")?.value.trim() || "",
+    sourceUrl: safeChannelURL(
+      getElement("sourceUrl")?.value.trim()
+    ),
+    enabled: getElement("channelEnabled")?.checked === true,
+    featured: getElement("channelFeatured")?.checked === true,
+    rightsConfirmed: getElement("rightsConfirmed")?.checked === true
+  };
+
+  setButtonLoading(button, true, "Saving...");
+
+  try {
+    const path = id
+      ? `/admin/channels/${encodeURIComponent(id)}`
+      : "/admin/channels";
+
+    await apiRequest(path, {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(payload)
+    });
+
+    closeChannelModal();
+
+    await loadChannels();
+
+    showToast(id ? "Channel updated." : "Channel added.");
+  } catch (errorMessage) {
+    if (error) {
+      error.textContent = errorMessage.message;
+    } else {
+      showToast(errorMessage.message, "error");
+    }
+  } finally {
+    setButtonLoading(button, false);
+  }
+}
+
+/* =====================================================
+   EDIT / DELETE CHANNEL
+===================================================== */
+
+function editChannel(id) {
+  const channel = channels.find(
+    item => getChannelId(item) === String(id)
+  );
+
+  if (!channel) {
+    showToast("រក Channel មិនឃើញទេ។", "error");
+    return;
+  }
+
+  openChannelModal(channel);
+}
+
+async function deleteChannel(id) {
+  const channel = channels.find(
+    item => getChannelId(item) === String(id)
+  );
+
+  if (!channel) return;
+
+  if (!confirm(`Delete "${getChannelName(channel)}"?`)) {
+    return;
+  }
+
+  try {
+    await apiRequest(
+      `/admin/channels/${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
+
+    await loadChannels();
+
+    showToast("Channel deleted.");
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+}
+
+/* =====================================================
+   AUTO DISCOVERY - DATA
+===================================================== */
+
+function getCandidateId(candidate) {
+  return String(candidate?.candidateId || "");
+}
+
+function renderDiscoveryStats(data = {}) {
+  const metadata = getElement("metadataChannelCount");
+  const candidates = getElement("candidateChannelCount");
+  const pending = getElement("pendingChannelCount");
+
+  if (metadata) {
+    metadata.textContent = Number(data.totalMetadataChannels || 0);
+  }
+
+  if (candidates) {
+    candidates.textContent = Number(
+      data.totalCandidates ?? discoveryCandidates.length
+    );
+  }
+
+  if (pending) {
+    pending.textContent = Number(
+      data.pendingApproval ?? discoveryCandidates.length
+    );
+  }
+}
+
+/* =====================================================
+   AUTO DISCOVERY - LOAD CANDIDATES
+===================================================== */
+
+async function loadDiscoveryCandidates() {
+  const table = getElement("candidateTable");
+
+  if (table) {
+    table.classList.add("discovery-loading");
+  }
+
+  try {
+    const result = await apiRequest("/admin/discover/candidates");
+
+    discoveryCandidates = Array.isArray(result.candidates)
+      ? result.candidates
+      : [];
+
+    discoveryLoaded = true;
+
+    renderDiscoveryStats({
+      totalCandidates: result.total ?? discoveryCandidates.length,
+      pendingApproval: discoveryCandidates.length
+    });
+
+    renderDiscoveryCandidates();
+
+    return discoveryCandidates;
+  } catch (error) {
+    showToast(error.message || "មិនអាចទាញយក Discovery Candidates បានទេ។", "error");
+    throw error;
+  } finally {
+    if (table) {
+      table.classList.remove("discovery-loading");
+    }
+  }
+}
+
+/* =====================================================
+   AUTO DISCOVERY - SEARCH
+===================================================== */
+
+async function discoverChannels() {
+  const button = getElement("discoverButton");
+  const country = getElement("discoveryCountry")?.value || "KH";
+
+  setButtonLoading(button, true, "Searching...");
+
+  try {
+    const result = await apiRequest(
+      `/admin/discover?country=${encodeURIComponent(country)}`
+    );
+
+    discoveryCandidates = Array.isArray(result.candidates)
+      ? result.candidates
+      : [];
+
+    discoveryLoaded = true;
+
+    renderDiscoveryStats(result);
+    renderDiscoveryCandidates();
+
+    showToast(
+      `រកឃើញ ${discoveryCandidates.length} Candidates។`
+    );
+  } catch (error) {
+    showToast(error.message || "Discovery បរាជ័យ។", "error");
+  } finally {
+    setButtonLoading(button, false);
+  }
+}
+
+/* =====================================================
+   AUTO DISCOVERY - RENDER TABLE
+===================================================== */
+
+function renderDiscoveryCandidates() {
+  const table = getElement("candidateTable");
+  const count = getElement("candidateCount");
+
+  if (!table) return;
+
+  const tbody = table.querySelector("tbody") || table;
+
+  if (count) {
+    count.textContent = `${discoveryCandidates.length} Candidates`;
+  }
+
+  if (!discoveryCandidates.length) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" class="discovery-empty">
+          មិនទាន់មានប៉ុស្តិ៍ដែលរកឃើញទេ។
+          សូមជ្រើសរើសប្រទេស រួចចុច Discover Channels។
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = discoveryCandidates.map(candidate => {
+    const id = getCandidateId(candidate);
+
+    const name = candidate.name || "Unknown Channel";
+    const country = candidate.country || candidate.countryCode || "—";
+    const category = candidate.category || "General";
+    const quality = candidate.quality || "Unknown";
+    const stream = safeChannelURL(candidate.streamUrl);
+    const source = safeExternalURL(candidate.sourceUrl);
+    const directory = safeExternalURL(candidate.directoryUrl);
+
+    const sourceName = candidate.sourceName || "Source";
+
+    const sourceLink = source
+      ? `<a
+          class="candidate-source"
+          href="${escapeHTML(source)}"
+          target="_blank"
+          rel="noopener noreferrer">
+          ${escapeHTML(sourceName)}
+        </a>`
+      : escapeHTML(sourceName);
+
+    const directoryLink = directory
+      ? `<a
+          href="${escapeHTML(directory)}"
+          target="_blank"
+          rel="noopener noreferrer">
+          Directory
+        </a>`
+      : "";
+
+    const streamDisplay = stream
+      ? `<a
+          class="candidate-stream"
+          href="${escapeHTML(stream)}"
+          target="_blank"
+          rel="noopener noreferrer">
+          ${escapeHTML(stream)}
+        </a>`
+      : `<span class="candidate-stream">Invalid / unavailable URL</span>`;
+
+    const disabled = !id || !stream;
+
+    return `
+      <tr data-candidate-row="${escapeHTML(id)}">
+
+        <td>
+          <div class="candidate-name">
+            ${escapeHTML(name)}
+          </div>
+          <span class="candidate-meta">
+            ${escapeHTML(candidate.shortName || "")}
+          </span>
+        </td>
+
+        <td>
+          <span class="candidate-country">
+            ${escapeHTML(country)}
+          </span>
+        </td>
+
+        <td>
+          <span class="candidate-category">
+            ${escapeHTML(category)}
+          </span>
+        </td>
+
+        <td>
+          <span class="candidate-quality">
+            ${escapeHTML(quality)}
+          </span>
+        </td>
+
+        <td>${streamDisplay}</td>
+
+        <td>
+          ${sourceLink}
+          <div class="candidate-meta">${directoryLink}</div>
+        </td>
+
+        <td class="candidate-action">
+          <label class="candidate-rights-check">
+            <input
+              type="checkbox"
+              data-rights-check="${escapeHTML(id)}"
+              ${disabled ? "disabled" : ""}>
+            <span>
+              ខ្ញុំបានពិនិត្យ និងបញ្ជាក់ថាមានសិទ្ធិផ្សាយឡើងវិញ។
+            </span>
+          </label>
+
+          <button
+            type="button"
+            class="candidate-import-btn"
+            data-import-candidate="${escapeHTML(id)}"
+            ${disabled ? "disabled" : ""}>
+            Import Channel
+          </button>
+        </td>
+
+      </tr>
+    `;
+  }).join("");
+}
+
+/* =====================================================
+   AUTO DISCOVERY - RIGHTS CHECK
+===================================================== */
+
+function updateCandidateImportButton(candidateId) {
+  const row = $$("[data-candidate-row]").find(
+    item => item.dataset.candidateRow === candidateId
+  );
+
+  if (!row) return;
+
+  const checkbox = $(
+    `[data-rights-check="${CSS.escape(candidateId)}"]`,
+    row
+  );
+
+  const button = $(
+    `[data-import-candidate="${CSS.escape(candidateId)}"]`,
+    row
+  );
+
+  if (!checkbox || !button) return;
+
+  button.disabled = !checkbox.checked;
+}
+
+/* =====================================================
+   AUTO DISCOVERY - IMPORT
+===================================================== */
+
+async function importCandidate(candidateId) {
+  const candidate = discoveryCandidates.find(
+    item => getCandidateId(item) === String(candidateId)
+  );
+
+  if (!candidate) {
+    showToast("Candidate មិនត្រូវបានរកឃើញទេ។", "error");
+    return;
+  }
+
+  const row = $$("[data-candidate-row]").find(
+    item => item.dataset.candidateRow === String(candidateId)
+  );
+
+  const checkbox = row
+    ? $(`[data-rights-check="${CSS.escape(String(candidateId))}"]`, row)
+    : null;
+
+  const button = row
+    ? $(`[data-import-candidate="${CSS.escape(String(candidateId))}"]`, row)
+    : null;
+
+  if (!checkbox?.checked) {
+    showToast("សូមបញ្ជាក់សិទ្ធិផ្សាយឡើងវិញជាមុនសិន។", "error");
+    return;
+  }
+
+  const confirmed = confirm(
+    `បញ្ជាក់ Import "${candidate.name}"?\n\n` +
+    "អ្នកបានពិនិត្យ និងបញ្ជាក់ថាមានសិទ្ធិផ្សាយឡើងវិញហើយឬនៅ?"
+  );
+
+  if (!confirmed) return;
+
+  setButtonLoading(button, true, "Importing...");
+
+  try {
+    const result = await apiRequest("/admin/discover/import", {
+      method: "POST",
+      body: JSON.stringify({
+        candidateId: String(candidateId),
+        rightsConfirmed: true
+      })
+    });
+
+    showToast(
+      result.message ||
+      "Channel imported successfully. It is disabled until reviewed."
+    );
+
+    await Promise.all([
+      loadDiscoveryCandidates(),
+      loadChannels()
+    ]);
+  } catch (error) {
+    showToast(error.message || "Import បរាជ័យ។", "error");
+  } finally {
+    if (button && button.isConnected) {
+      setButtonLoading(button, false);
+    }
+  }
+}
+
+/* =====================================================
+   EVENT LISTENERS - LOGIN
+===================================================== */
+
+function setupLoginEvents() {
+  getElement("loginForm")?.addEventListener(
+    "submit",
+    handleLogin
+  );
+
+  getElement("logoutButton")?.addEventListener(
+    "click",
+    () => logout(true)
+  );
+}
+
+/* =====================================================
+   EVENT LISTENERS - NAVIGATION
+===================================================== */
+
+function setupNavigationEvents() {
+  $$(".nav-item").forEach(item => {
+    item.addEventListener("click", () => {
+      showView(item.dataset.view);
+    });
+  });
+
+  $$("[data-open-channels]").forEach(button => {
+    button.addEventListener("click", () => {
+      showView("channels");
+    });
+  });
+
+  getElement("mobileMenu")?.addEventListener("click", () => {
+    getElement("sidebar")?.classList.toggle("open");
+  });
+}
+
+/* =====================================================
+   EVENT LISTENERS - CHANNELS
+===================================================== */
+
+function setupChannelEvents() {
+  getElement("addChannelButton")?.addEventListener("click", () => {
+    openChannelModal();
+  });
+
+  getElement("refreshButton")?.addEventListener("click", () => {
+    loadChannels();
+  });
+
+  getElement("channelSearch")?.addEventListener("input", renderChannels);
+  getElement("countryFilter")?.addEventListener("change", renderChannels);
+  getElement("statusFilter")?.addEventListener("change", renderChannels);
+
+  getElement("channelForm")?.addEventListener("submit", saveChannel);
+
+  getElement("closeModal")?.addEventListener("click", closeChannelModal);
+  getElement("cancelModal")?.addEventListener("click", closeChannelModal);
+
+  getElement("channelModal")?.addEventListener("click", event => {
+    if (event.target === getElement("channelModal")) {
+      closeChannelModal();
+    }
+  });
+
+  getElement("channelTable")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-action]");
+
+    if (!button) return;
+
+    const action = button.dataset.action;
+    const id = button.dataset.id;
+
+    if (action === "edit-channel") {
+      editChannel(id);
+    }
+
+    if (action === "delete-channel") {
+      deleteChannel(id);
+    }
+  });
+}
+
+/* =====================================================
+   EVENT LISTENERS - DISCOVERY
+===================================================== */
+
+function setupDiscoveryEvents() {
+  getElement("discoverButton")?.addEventListener(
+    "click",
+    discoverChannels
+  );
+
+  getElement("reloadCandidatesButton")?.addEventListener(
+    "click",
+    loadDiscoveryCandidates
+  );
+
+  getElement("candidateTable")?.addEventListener("change", event => {
+    const checkbox = event.target.closest("[data-rights-check]");
+
+    if (!checkbox) return;
+
+    updateCandidateImportButton(
+      checkbox.dataset.rightsCheck
+    );
+  });
+
+  getElement("candidateTable")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-import-candidate]");
+
+    if (!button) return;
+
+    importCandidate(button.dataset.importCandidate);
+  });
+}
+
+/* =====================================================
+   INITIALIZATION
+===================================================== */
+
+async function initializeAdmin() {
+  setupLoginEvents();
+  setupNavigationEvents();
+  setupChannelEvents();
+  setupDiscoveryEvents();
+
+  if (!authToken) {
+    showLoginScreen();
+    return;
+  }
+
+  try {
+    await verifySession();
+
+    showDashboard();
+
+    await loadChannels();
+  } catch {
+    logout(false);
+  }
+}
+
+/* =====================================================
+   START APPLICATION
+===================================================== */
+
+document.addEventListener("DOMContentLoaded", initializeAdmin);
